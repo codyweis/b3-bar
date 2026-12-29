@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B3 bar walkthrough</title>
+<meta name="claude:search" content="A walkable 3D model of a small cocktail bar, generated from its architectural floor plan. Walk through with WASD and the mouse, open doors, sit at the bar, switch lighting moods, and toggle a clearance audit overlay and a grey clay view. Dark moody first-person walkthrough, also called a virtual tour or interior visualisation.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui"></div>
+<div id="prompt" hidden></div>
+<pre id="devlog" hidden></pre>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

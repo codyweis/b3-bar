@@ -1,0 +1,69 @@
+/* One visual world: a night bar seen through an architect's title block. Brass labels on near-black, pink neon for "you". */
+:root{
+  --ink:#0d0c0b; --panel:rgba(14,12,11,.78); --paper:#efe9da; --brass:#d9aa55; --neon:#ff4f8b; --line:rgba(239,233,218,.16);
+  --text:#efe9da; --dim:rgba(239,233,218,.62); --ok:#62d391; --warn:#f2b84b; --bad:#ff6b5e;
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif; --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:14px/1.4 var(--body);overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+kbd{display:inline-block;min-width:1.3em;text-align:center;padding:1px 6px;border-radius:4px;background:var(--brass);color:#1a1206;font:600 12px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+
+#prompt{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);padding:8px 16px 8px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;letter-spacing:.02em;pointer-events:none;white-space:nowrap;backdrop-filter:blur(6px)}
+#prompt kbd{margin:0 .5em 0 .35em}
+
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui [hidden]{display:none!important}
+.title{position:absolute;left:20px;top:16px;display:flex;align-items:center;gap:14px;pointer-events:none!important;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.title .mark{font:900 54px/0.9 var(--display);letter-spacing:.01em;color:var(--neon);text-shadow:0 0 18px rgba(255,79,139,.55)}
+.title .sub{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line);padding-left:14px}
+.title .sub b{font:700 17px/1.1 var(--display);letter-spacing:.09em;text-transform:uppercase}
+.title .sub span{color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums}
+#ui.intro .title .mark{color:#1c1b19;text-shadow:none}
+#ui.intro .title{text-shadow:none;color:#1c1b19}
+#ui.intro .title .sub{border-color:rgba(0,0,0,.25)} #ui.intro .title .sub span{color:rgba(0,0,0,.6)}
+
+.start{position:absolute;right:20px;bottom:20px;width:min(440px,calc(100% - 40px));box-sizing:border-box;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);text-align:left}
+.start .lede{margin:0 0 14px;font:700 26px/1.08 var(--display);letter-spacing:.02em;text-wrap:balance}
+.start .row{display:flex;flex-wrap:wrap;gap:10px}
+.start button{padding:10px 16px;border-radius:9px;border:1px solid var(--line);background:transparent;font-weight:600}
+.start button.primary{background:var(--brass);border-color:var(--brass);color:#1a1206}
+.start button:hover{filter:brightness(1.12)}
+.start .fine{margin:12px 0 0;color:var(--dim);font-size:12.5px}
+
+.tools{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.tools button{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 7px;border-radius:9px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px);text-align:left;font-weight:500;font-size:13px;white-space:nowrap}
+.tools button:hover{border-color:var(--brass)}
+.tools button.on{border-color:var(--neon);box-shadow:inset 0 0 0 1px var(--neon)}
+
+.keys{position:absolute;left:16px;bottom:16px;display:grid;gap:5px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:12.5px;backdrop-filter:blur(6px)}
+.keys div{display:flex;gap:9px;align-items:center}.keys span{color:var(--dim)}
+.map{position:absolute;left:16px;top:96px;width:99px;height:300px;border:1px solid var(--line);border-radius:10px}
+.hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;pointer-events:none!important}
+.dive{position:absolute;left:50%;bottom:25%;transform:translateX(-50%);padding:8px 16px 8px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--neon);font-weight:600;white-space:nowrap;pointer-events:none!important}
+.dive kbd{margin:0 .5em 0 .35em}
+.skipintro{position:absolute;right:18px;bottom:18px;padding:8px 16px;border-radius:9px;border:1px solid rgba(0,0,0,.3);background:rgba(239,233,218,.85);color:#1c1b19;font-weight:600}
+
+.report{position:absolute;right:16px;top:230px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 246px);overflow:auto;box-sizing:border-box;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);font-size:12.5px}
+.report h2{margin:0 0 8px;font:700 19px/1 var(--display);letter-spacing:.09em;text-transform:uppercase}
+.report .chk{display:grid;grid-template-columns:10px 1fr auto;column-gap:9px;row-gap:1px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+.report .chk .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);align-self:center}
+.report .chk.warn .dot{background:var(--warn)} .report .chk.fail .dot{background:var(--bad)}
+.report .chk .val{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.report .chk .req{grid-column:2 / 4;color:var(--dim);font-size:11.5px}
+.report .note{margin:10px 0 0;color:var(--dim);font-size:11.5px}
+
+.flash{position:absolute;inset:0;background:var(--paper);opacity:0;pointer-events:none!important}
+.flash.on{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+#devlog{position:fixed;left:6px;bottom:6px;margin:0;padding:6px 8px;max-width:70vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.7);color:#9f9;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;z-index:50}
+#devlog.err{color:#ff8080}
+@media (max-width:700px){.keys,.map{display:none}.title .mark{font-size:40px}.report{right:16px;top:auto;bottom:16px;width:calc(100% - 32px);max-height:45%}.tools button span{display:none}}
+@media (prefers-reduced-motion:reduce){.flash.on{animation:none}}
+.report .sum{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 8px;font-weight:600;font-variant-numeric:tabular-nums}
+.report .sum .pass{color:var(--ok)} .report .sum .warn{color:var(--warn)} .report .sum .fail{color:var(--bad)} .report .sum .info{color:var(--dim)}
+.report .chk.info .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--dim)}
+.report .note.legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
