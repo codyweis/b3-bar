@@ -113,8 +113,7 @@ export function startApp(ctx) {
   ui.innerHTML = `
     <header class="title"><div class="mark">B3</div><div class="sub"><b>Built from the floor plan</b><span>17'-8" × 58'-7" · ${Math.round(L.BAR.y1 - L.BAR.y0)}' bar · ${L.allSeats().length} seats</span></div></header>
     <section class="start" id="start">
-      <p class="lede">Your architect's drawing, turned into a bar you can walk through.</p>
-      <div class="row"><button id="go" class="primary">Build it from the plan</button><button id="skip">Skip to the front door</button></div>
+      <div class="row"><button id="go" class="primary">Build Coupe and Stem</button><button id="skip">Skip to the front door</button></div>
       <p class="fine">Best on a desktop with a mouse and keyboard.</p>
     </section>
     <nav class="tools" id="tools" hidden>
