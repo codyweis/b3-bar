@@ -101,7 +101,8 @@ export function build(ctx) {
   const maxAniso = ctx.renderer ? Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()) : 1;
   (L.ART || []).forEach((a, i) => {
     const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
-    PAINTERS[(a.paint !== undefined ? a.paint : i) % PAINTERS.length](cv.getContext('2d'), C.rng(4100 + i * 37), S);
+    const pi = a.paint !== undefined ? a.paint : i;
+    PAINTERS[pi % PAINTERS.length](cv.getContext('2d'), C.rng(4100 + pi * 37), S);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
     const paint = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88 }); paint.name = 'decorPainting' + (i + 1);
     const u = C.unit(a.id, 'decor', 'pop'); C.place(u, a.x, a.y, a.facing, a.z);
@@ -191,6 +192,57 @@ export function build(ctx) {
     // moss pole in the middle
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, span - 0.9, 8).translate(0, ph - 0.15 + (span - 0.9) / 2, 0), new THREE.MeshStandardMaterial({ color: 0x4a3a26, roughness: 1 }));
     pole.castShadow = true; inner.add(pole);
+    g.add(u);
+  }
+
+  // ================================================================== REAR ALCOVE: arched mirror + plant (owner)
+  const ua = L.BOH && L.BOH.utility;
+  if (ua && ua.mirror) {
+    const m = ua.mirror, u = C.unit('alcoveMirror', 'decor', 'rise'); u.position.copy(C.P(m.x, m.y, 0));
+    const inner = new THREE.Group(); inner.scale.setScalar(FT); inner.rotation.y = { S: 0, E: PI / 2, N: PI, W: -PI / 2 }[m.facing]; u.add(inner);
+    const arch = (w, h) => { const sh = new THREE.Shape(), r = w / 2; sh.moveTo(-r, 0); sh.lineTo(r, 0); sh.lineTo(r, h - r); sh.absarc(0, h - r, r, 0, PI, false); sh.lineTo(-r, 0); return sh; };
+    const f = 0.1, outer = arch(m.w, m.h);
+    outer.holes.push(new THREE.Path(arch(m.w - 2 * f, m.h - 2 * f).getPoints(28).map(q => new THREE.Vector2(q.x, q.y + f))));
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.13, bevelEnabled: false, curveSegments: 28 }).translate(0, m.z0, 0.02), M.brass);
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(arch(m.w - 2 * f, m.h - 2 * f), 28).translate(0, m.z0 + f, 0.07),
+      new THREE.MeshStandardMaterial({ color: 0xc4c8c6, metalness: 1, roughness: 0.07, envMapIntensity: 2.2, emissive: 0x4a4138, emissiveIntensity: 0.55 }));   // no real reflections here: a soft warm sheen stands in for the lit room
+    const back = new THREE.Mesh(new THREE.ShapeGeometry(arch(m.w, m.h), 28).translate(0, m.z0, 0.025), M.trim);
+    frame.castShadow = true; for (const q of [frame, glass, back]) { q.receiveShadow = true; inner.add(q); }
+    g.add(u);
+  }
+  if (ua && ua.plant) {
+    // bird of paradise: tall paddle leaves on long stalks, leaning away from the corner it stands in
+    const p = ua.plant, u = C.unit('alcovePlant', 'decor', 'rise'); u.position.copy(C.P(p.x, p.y, 0));
+    const inner = new THREE.Group(); inner.scale.setScalar(FT); u.add(inner);
+    const r = C.rng(5153), pr = p.potR, ph = p.potH;
+    const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.05], [pr - 0.09, 0.05], [pr - 0.09, 0], [pr - 0.06, 0], [pr - 0.03, 0.08], [pr, ph - 0.02], [pr, ph], [pr - 0.1, ph], [pr - 0.12, ph - 0.14], [0, ph - 0.14]]
+      .map(q => new THREE.Vector2(q[0], q[1])), 32), M.cement);
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(pr - 0.11, pr - 0.11, 0.04, 20).translate(0, ph - 0.13, 0), new THREE.MeshStandardMaterial({ color: 0x2a1d14, roughness: 1 }));
+    pot.castShadow = pot.receiveShadow = true; soil.receiveShadow = true; inner.add(pot, soil);
+    const cols = 4, rows = 10, v = [], ix = [];
+    for (let a = 0; a <= rows; a++) for (let c = 0; c <= cols; c++) {
+      const t = a / rows, sx = c / cols * 2 - 1, wd = 0.2 * Math.pow(Math.sin(PI * Math.pow(t, 0.7)), 0.6) + 0.004, x = sx * wd;
+      v.push(x, t, 0.45 * Math.abs(x) - 0.2 * t * t);                                   // folded along the midrib, tip curling back
+    }
+    for (let a = 0; a < rows; a++) for (let c = 0; c < cols; c++) { const i0 = a * (cols + 1) + c, i1 = i0 + 1, i2 = i0 + cols + 1, i3 = i2 + 1; ix.push(i0, i1, i2, i1, i3, i2); }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); bg.setIndex(ix); bg.computeVertexNormals();
+    const N = 17, blades = new THREE.InstancedMesh(bg, M.leaf, N), stalks = [];
+    const d = new THREE.Object3D(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), mtx = new THREE.Matrix4();
+    for (let i = 0; i < N; i++) {
+      const centre = i < 4, th = (125 + 140 * ((i * 0.618 + 0.2) % 1)) * PI / 180, dx = Math.cos(th), dz = -Math.sin(th);   // west .. south: into the room
+      const len = centre ? 2.5 + 0.3 * r() : 1.9 + 0.7 * r(), lean = centre ? 0.12 + 0.1 * r() : 0.4 + 0.5 * r();
+      const reach = centre ? 0.15 + 0.2 * r() : 0.45 + 0.55 * r(), lvl = (i * 0.381 + 0.11) % 1;
+      const ty = ph + (p.h - ph - len * 0.9) * (centre ? 0.86 + 0.14 * r() : 0.4 + 0.5 * lvl);
+      const base = new THREE.Vector3((r() - 0.5) * 0.3, ph - 0.12, (r() - 0.5) * 0.3), tip = new THREE.Vector3(dx * reach, ty, dz * reach);
+      const mid = new THREE.Vector3(base.x * 0.7 + tip.x * 0.15, base.y * 0.35 + tip.y * 0.65, base.z * 0.7 + tip.z * 0.15);
+      stalks.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(base, mid, tip), 8, 0.035, 5, false));
+      Y.set(dx * lean, 1, dz * lean).normalize(); Z.set(dx, 0.35, dz); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z).normalize();
+      mtx.makeBasis(X, Y, Z); d.quaternion.setFromRotationMatrix(mtx); d.rotateY((r() - 0.5) * 0.7);
+      d.position.copy(tip); d.scale.setScalar(len); d.updateMatrix(); blades.setMatrixAt(i, d.matrix);
+    }
+    blades.castShadow = true; blades.receiveShadow = true; blades.frustumCulled = false; inner.add(blades);
+    const sm = new THREE.MeshStandardMaterial({ color: 0x3f6a34, roughness: 0.7 }); sm.name = 'decorAlcoveStalk';
+    for (const sg of stalks) { const q = new THREE.Mesh(sg, sm); q.castShadow = true; inner.add(q); }
     g.add(u);
   }
   return g;

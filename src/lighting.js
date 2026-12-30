@@ -176,21 +176,8 @@ export function build(ctx) {
   });
 
   // ================================================================== 2. BANQUETTE SCONCES (east brick wall)
-  const sconceZ = 6.0, scY = BQ.tables.map(t => mid(t.rect)[1]);
-  scY.forEach((y, i) => {
-    const u = C.unit('sconce' + (i + 1), 'light', 'pop'); C.place(u, W - WI, y, 'W', sconceZ - 0.42);
-    fuse(u, [
-      at(cylM(0.2, 0.045, brass, 24), 0, 0, 0.022, Math.PI / 2),                           // backplate
-      at(cylM(0.11, 0.03, M.brassDark, 20), 0, 0, 0.055, Math.PI / 2),
-      rod(brass, [0, 0, 0.04], [0, 0, 0.5], 0.026),                                        // arm out
-      at(sphM(0.04, brass, 10, 8), 0, 0, 0.5),
-      rod(brass, [0, 0, 0.5], [0, 0.16, 0.5], 0.026),                                      // arm up
-      at(cylM(0.06, 0.07, brass, 16, 0.15), 0, 0.19, 0.5),                                 // cup
-      at(cylM(0.155, 0.025, brass, 20), 0, 0.235, 0.5),                                    // gallery ring
-      at(sphM(0.235, mats.opal, 20, 14), 0, 0.42, 0.5),                                    // opal globe
-    ]);
-    g.add(u);
-  });
+  // owner: the wall sconces are gone. scY keeps the five bays the track heads were laid out on.
+  const sconceZ = 6.0, scY = [0, 1, 2, 3, 4].map(k => BQ.bench.rect[1] + (k + 0.5) * (BQ.bench.rect[3] - BQ.bench.rect[1]) / 5);
 
   // ================================================================== 3. NEON
   const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
@@ -361,7 +348,7 @@ export function build(ctx) {
     const pools = [];                                                          // { x, y, z, e, sx, sy }
     pendY.forEach(y => pools.push({ x: pX, y, z: topH, e: 3.0, sx: 1.1, sy: 1.1 }));
     BAR.stools.forEach(s => pools.push({ x: s.x, y: s.y, z: s.seatH, e: 1.6, sx: 0.9, sy: 0.9 }));
-    BQ.tables.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h, e: 0.9, sx: 0.95, sy: 1.8 }));
+    BQ.tables.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h, e: 0.9, sx: 0.95, sy: Math.max(0.95, (t.rect[3] - t.rect[1]) * 0.45) }));
     L.TWOTOPS.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h, e: 0.9, sx: 1.2, sy: 1.2 }));
     pools.push({ x: cfX, y: cfY, z: LG.coffee.h, e: 0.8, sx: 1.4, sy: 2.2 });
     LG.sideTables.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h + 1.2, e: 1.3, sx: 1.0, sy: 1.0 }));   // the two lounge plants (they replaced the table lamps)
@@ -407,7 +394,7 @@ export function build(ctx) {
 
   // --- banquette sconces, neon, lounge lamps (lights sit a little off the wall / above the shade so they glow
   //     softly instead of burning a hot spot into the nearest surface)
-  const sconce = scY.map(y => PL(W - 1.4, y, sconceZ + 0.2, 3.6));
+  const sconce = [];                                  // owner: no wall sconces
   const lamp = [];                                    // owner: the lounge table lamps are gone (plants stand there now)
 
   // --- back of house

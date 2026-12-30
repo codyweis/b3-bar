@@ -143,12 +143,12 @@ export function build(ctx) {
       [0.105, hTop - 0.48], [0.075, hTop - 0.44], [0.075, hTop - 0.1], [0.27, hTop - 0.035], [0.27, hTop]], 20, T(x, 0, z));
   }
   const tableCache = new Map();
-  /** marble slab + brass edge band + cast-iron pedestals. w along local X, d along local Z. */
+  /** dark wood top + brass edge band + cast-iron pedestals. w along local X, d along local Z. */
   function tableStruct(w, d, h, nPed) {
     const key = [w.toFixed(2), d.toFixed(2), h, nPed].join('_');
     if (tableCache.has(key)) return tableCache.get(key);
     const B = new Batch();
-    B.box(M.marble, w - 0.03, 0.1, d - 0.03, 0, h - 0.1, 0);
+    B.box(M.tableDark, w - 0.03, 0.1, d - 0.03, 0, h - 0.1, 0);
     B.box(M.brass, w, 0.055, d, 0, h - 0.08, 0);                                              // band stands 1/8" proud of the slab
     if (nPed === 2) {
       B.box(M.blackMetal, w - 1.2, 0.03, 0.25, 0, h - 0.13, 0);                               // steel batten tying the two columns
@@ -161,7 +161,7 @@ export function build(ctx) {
   {
     const bq = L.BANQUETTE.bench, [x0, y0, x1, y1] = bq.rect, D = x1 - x0, zB = -D / 2;
     const tr = L.BANQUETTE.tables.map(t => t.rect);
-    const cuts = [y0]; for (let i = 0; i < tr.length - 1; i++) cuts.push((tr[i][3] + tr[i + 1][1]) / 2); cuts.push(y1);
+    const cstep = tr.length > 6 ? 2 : 1, cuts = [y0]; for (let i = cstep - 1; i < tr.length - 1; i += cstep) cuts.push((tr[i][3] + tr[i + 1][1]) / 2); cuts.push(y1);   // five bench runs
     const seatH = bq.seatH, backH = bq.backH, ep = 0.13;
     const zApron = D / 2 - 0.075, zToe = D / 2 - 0.34, zCush = D / 2 - 0.03, chanZ = zB + 0.13, chanD = 0.17;
     const chanG = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true, -PI / 2, PI), capG = new THREE.SphereGeometry(1, 8, 3, 0, PI, 0, PI / 2);
@@ -215,9 +215,18 @@ export function build(ctx) {
   L.BANQUETTE.tables.forEach((t, i) => {
     const [x0, y0, x1, y1] = t.rect, w = y1 - y0, d = x1 - x0, h = t.h;
     const u = mk('table_' + t.id, (x0 + x1) / 2, (y0 + y1) / 2, 'W');
-    stamp(u, tableStruct(w, d, h, 2));
     const B = new Batch(), rnd = C.rng(4100 + i * 97);
     const side = i % 2 ? 1 : -1;
+    if (w < 2.5) {                                                              // owner: single square cocktail table, one pedestal
+      stamp(u, tableStruct(w, d, h, 1));
+      votive(B, side * 0.36, h, 0.34 * (i % 3 === 0 ? -1 : 1));
+      if (i % 3 === 1) tent(B, -side * 0.38, h, 0.3, 0.5 + rnd() * 1.4, 0.26, 0.4);
+      if (i % 4 === 2) budVase(B, -side * 0.36, h, -0.3, rnd);
+      if (i % 5 !== 3) drink(B, i % 3, (rnd() - 0.5) * 0.2, h, 0.36, rnd);       // bench side
+      if (i % 2 === 0) drink(B, (i + 1) % 3, (rnd() - 0.5) * 0.25, h, -0.36, rnd);   // chair side
+      B.build(u); return;
+    }
+    stamp(u, tableStruct(w, d, h, 2));
     votive(B, (rnd() - 0.5) * 0.3, h, (rnd() - 0.5) * 0.12);
     tent(B, side * (0.46 + rnd() * 0.12), h, (rnd() - 0.5) * 0.2, 0.5 + rnd() * 1.4);
     if (i !== 1) budVase(B, -side * (0.42 + rnd() * 0.15), h, (rnd() - 0.5) * 0.24, rnd);
@@ -437,14 +446,14 @@ export function build(ctx) {
     // owner: a huge fiddle-leaf fig, three quarters of the way to the ceiling. Five trunks fan out of the planter;
     // the spread is held back toward the wall behind it (local +X is east here? no: the unit faces S, so keep it symmetric
     // but capped at `sp`).
-    const sp = Math.min(p.r * 0.5, 1.25), stems = [];
-    [[0.1, 0.0, 1.0], [2.2, 0.75, 0.86], [4.1, 0.85, 0.8], [5.4, 1.0, 0.7], [0.9, 1.0, 0.66]].forEach(([a, k, hk], n) => {
+    const sp = Math.min(p.r * 0.5, 1.6), stems = [];
+    [[0.1, 0.0, 1.0], [2.2, 0.75, 0.9], [4.1, 0.85, 0.82], [5.4, 1.0, 0.72], [0.9, 1.0, 0.64], [3.1, 0.95, 0.56]].forEach(([a, k, hk], n) => {
       const cx = Math.cos(a), cz = Math.sin(a), ht = soil + (top - 0.75 - soil) * hk, pts = [];
       for (let m = 0; m <= 4; m++) { const t = m / 4, w = sp * k * Math.pow(t, 0.8) + 0.07 * Math.sin(t * 5 + n);
         pts.push([cx * (0.12 * k + w), soil + (ht - soil) * t, cz * (0.12 * k + w)]); }
       stems.push(pts);
     });
-    stems.forEach((s, n) => B.tube(PROPS, s, 16, n ? 0.055 : 0.075, 6, null, 0x4a3626));
+    stems.forEach((s, n) => B.tube(PROPS, s, 16, n ? 0.065 : 0.09, 6, null, 0x4a3626));
     B.build(u);
     // leaf: obovate "fiddle" blade along +Z, folded along the midrib, drooping at the tip
     const cols = 4, rows = 9, lv = [], li = [];
@@ -454,7 +463,7 @@ export function build(ctx) {
     }
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1; li.push(a, d, b, b, d, e); }
     const leafG = new THREE.BufferGeometry(); leafG.setAttribute('position', new THREE.Float32BufferAttribute(lv, 3)); leafG.setIndex(li); leafG.computeVertexNormals();
-    const counts = [30, 26, 24, 22, 20], total = counts.reduce((a, b) => a + b, 0), leaves = new THREE.InstancedMesh(leafG, M.leaf, total);
+    const counts = [40, 34, 32, 28, 26, 22], total = counts.reduce((a, b) => a + b, 0), leaves = new THREE.InstancedMesh(leafG, M.leaf, total);
     let k = 0;
     stems.forEach((s, j) => {
       const curve = new THREE.CatmullRomCurve3(s.map(q => new THREE.Vector3(q[0], q[1], q[2]))), H = s[s.length - 1][1];
@@ -462,7 +471,7 @@ export function build(ctx) {
       for (let i = 0; i < counts[j]; i++, k++) {
         const f = i / (counts[j] - 1), q = curve.getPoint(t0 + (1 - t0) * f), last = i >= counts[j] - 2;
         const yaw = i * 2.4 + j * 1.9 + (rnd() - 0.5) * 0.5, pitch = last ? 1.25 - rnd() * 0.2 : 0.22 + 0.75 * Math.pow(f, 1.4) + (rnd() - 0.5) * 0.2;
-        const size = (1.0 + 0.45 * rnd()) * (last ? 0.8 : 1) * FT;
+        const size = (1.1 + 0.5 * rnd()) * (last ? 0.75 : 1) * FT;
         leaves.setMatrixAt(k, T(q.x * FT, q.y * FT, q.z * FT, -pitch, yaw, (rnd() - 0.5) * 0.5, size));
       }
     });

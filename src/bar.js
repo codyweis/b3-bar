@@ -1,6 +1,6 @@
-// The wine bar: front bar (cast cement die and top, brass inlay and foot rail, a modest stainless under-bar),
-// back bar (stainless undercounter equipment run E2..E7 under one cast-cement counter, slim blackened-steel
-// shelving over an antiqued mirror, mostly wine), wall-hung hand sink E1, overhead stemware racks, the stools
+// The wine bar: front bar (dark brown wood base under a chunky polished-concrete top, brass inlay and foot rail, a modest stainless under-bar),
+// back bar (stainless undercounter equipment run E2..E7 under one cast-cement counter, two floating shelves
+// over an unbroken antiqued mirror, mostly wine), wall-hung hand sink E1, overhead stemware racks, the stools
 // and the prop clusters.  Everything is built in FEET in plan coordinates through a small "kit"
 // that merges geometry per material per unit (one draw call per material per unit).
 import * as THREE from 'three';
@@ -116,8 +116,9 @@ export function build(ctx) {
   const [fx0, by0, fx1, by1] = F.rect;            // front bar footprint
   const [dx0, dx1] = F.dieX;                      // die 5..6, top overhangs to fx1
   const LEN = by1 - by0;
-  const TOPZ = F.topH, TOPU = TOPZ - 2 / 12;      // top 42", cement 2" thick
+  const TOPZ = F.topH, TOPU = TOPZ - 3.5 / 12;    // top 42", a chunky 3 1/2" cast slab (owner's reference photo)
   const BR = M.brass, S = M.steel, BM = M.blackMetal;
+  const BW = M.barBaseRail, BP = M.barBase;      // owner: dark brown wood bar base under the concrete top (BP = vertical boards, BW = solid rails)
   const CM = M.cement, CD = M.cementDark;         // cast cement (owner's direction); no wood anywhere on the bar
   Object.assign(COL, { slate: 0x2a2b2d, wineRed: 0x3d0a14, wineWhite: 0xcdbb62, wineRose: 0xd98f7e, bubbly: 0xe0cf8a,
     burgundy: 0x4a0d18, cheese: 0xe3c66b, tub: 0xd8d5cb, carton: 0x9a7448, towel: 0xe9e4d8, fridgeGreen: 0x16321c, soap: 0xdad7cf });
@@ -277,14 +278,12 @@ export function build(ctx) {
     // die wall: cast cement, poured in lifts with a shadow reveal between them
     const g0 = i === 0 ? y0 : y0 + 0.012, g1 = i === NSEC - 1 ? y1 : y1 - 0.012;
     k.box(CD, dx0 + 0.7, y0, FLX, y1, 0.36, TOPU - 0.05);              // core (shows in the reveals)
-    k.box(CM, FLX, g0, dx1, g1, 0.55, 3.02);                           // cast face panel
+    k.box(BP, FLX, g0, dx1, g1, 0.55, 3.02);                           // face: dark vertical boards
     k.box(CD, dx0 + 0.72, y0, dx1 - 0.1, y1, 0, 0.36);                 // recessed toe-kick
-    k.box(CM, FLX - 0.02, y0, dx1, y1, 0.36, 0.52);                    // base course (these start inside the core: nothing coplanar on the bartender face)
+    k.box(BW, FLX - 0.02, y0, dx1, y1, 0.36, 0.52);                    // base rail (these start inside the core: nothing coplanar on the bartender face)
     k.box(BR, FLX - 0.02, y0, dx1 + 0.004, y1, 0.52, 0.55);            // brass inlay
     k.box(BR, FLX - 0.02, y0, dx1 + 0.004, y1, 3.02, 3.05);
-    k.box(CM, FLX - 0.02, y0, dx1, y1, 3.05, TOPU - 0.06);             // apron under the top
-    for (const y of [g0 + 0.5, g1 - 0.5]) for (const z of [1.05, 2.5]) // form-tie holes
-      k.put(CD, new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(PI / 2), dx1 + 0.001, y, z);
+    k.box(BW, FLX - 0.02, y0, dx1, y1, 3.0, TOPU - 0.06);             // apron under the top
     // foot rail + brackets
     const r0 = Math.max(ya, RY0), r1 = Math.min(yb, RY1);
     k.rodY(BR, RAILX, RAILZ, r0, r1, RAILR, 12);
@@ -300,24 +299,25 @@ export function build(ctx) {
       k.rodX(BR, y, RAILZ, dx1 - 0.1, dx1 - 0.075, 0.07, 10);
     }
     // purse hooks under the overhang
+    const HOOKZ = TOPU - 0.173;
     for (const y of hookYs) if (inSec(y)) {
-      k.rodX(BR, y, 3.16, dx1, dx1 + 0.02, 0.04, 8);
-      k.put(BR, new THREE.TorusGeometry(0.06, 0.013, 5, 8, PI).rotateZ(PI), dx1 + 0.075, y, 3.16);
-      k.sph(BR, dx1 + 0.135, y, 3.165, 0.02, undefined, 6, 5);
+      k.rodX(BR, y, HOOKZ, dx1, dx1 + 0.02, 0.04, 8);
+      k.put(BR, new THREE.TorusGeometry(0.06, 0.013, 5, 8, PI).rotateZ(PI), dx1 + 0.075, y, HOOKZ);
+      k.sph(BR, dx1 + 0.135, y, HOOKZ + 0.005, 0.02, undefined, 6, 5);
     }
     // finished end caps
     //   [is this section an end?, panel y0..y1, plinth y0..y1, raised frame y0..y1]
     const ET = TOPU - 0.05;
     for (const [end, p0, p1, q0, q1, f0, f1] of [[i === 0, by0 + 0.05, DIE0, by0 + 0.08, DIE0, by0 + 0.03, by0 + 0.05],
       [i === NSEC - 1, DIE1, by1 - 0.05, DIE1, by1 - 0.08, by1 - 0.05, by1 - 0.03]]) if (end) {
-      k.box(CM, dx0, p0, dx1, p1, 0.4, ET);
+      k.box(BP, dx0, p0, dx1, p1, 0.4, ET);
       k.box(CD, dx0 + 0.02, q0, dx1 - 0.1, q1, 0, 0.36);
       k.box(BR, dx0, Math.min(p0, f0), dx1 + 0.004, Math.max(p1, f1), 0.36, 0.4);
-      k.box(CM, dx0, f0, dx0 + 0.16, f1, 0.4, ET); k.box(CM, dx1 - 0.16, f0, dx1, f1, 0.4, ET);
-      k.box(CM, dx0 + 0.16, f0, dx1 - 0.16, f1, 0.4, 0.62); k.box(CM, dx0 + 0.16, f0, dx1 - 0.16, f1, 3.02, ET);
+      k.box(BW, dx0, f0, dx0 + 0.16, f1, 0.4, ET); k.box(BW, dx1 - 0.16, f0, dx1, f1, 0.4, ET);
+      k.box(BW, dx0 + 0.16, f0, dx1 - 0.16, f1, 0.4, 0.62); k.box(BW, dx0 + 0.16, f0, dx1 - 0.16, f1, 3.02, ET);
     }
     for (const [type, a, b] of RUN) if (inSec((a + b) / 2)) UNDER[type](k, a, b);
-    k.done([CM, CD, BR, S]);
+    k.done([CM, CD, BR, S, BW, BP]);
   }
 
   // cast cement top (one piece, the full length of the bar)
@@ -343,14 +343,12 @@ export function build(ctx) {
     const k = kit('barReturn', 'fixture', 'rise', (rx0 + rx1) / 2, (ry0 + ry1) / 2);
     const x1 = fx0 + 0.035;                                              // butts against the front bar top
     k.box(CD, rx0, dy0 + 0.3, rx1, dy1, 0.36, TOPU - 0.05);              // core (bartender face)
-    k.box(CM, rx0 + 0.012, dy0, rx1 - 0.012, fy + 0.26, 0.55, 3.02);     // cast face panel, guest side
+    k.box(BP, rx0 + 0.012, dy0, rx1 - 0.012, fy + 0.26, 0.55, 3.02);     // face: dark vertical boards, guest side
     k.box(CD, rx0, dy0 + 0.1, rx1, dy1 - 0.02, 0, 0.36);                 // recessed toe-kick
-    k.box(CM, rx0, dy0, rx1, fy + 0.26, 0.36, 0.52);                     // base course
+    k.box(BW, rx0, dy0, rx1, fy + 0.26, 0.36, 0.52);                     // base rail
     k.box(BR, rx0, dy0 - 0.004, rx1, fy + 0.26, 0.52, 0.55);             // brass inlays
     k.box(BR, rx0, dy0 - 0.004, rx1, fy + 0.26, 3.02, 3.05);
-    k.box(CM, rx0, dy0, rx1, fy + 0.26, 3.05, TOPU - 0.06);              // apron under the top
-    for (const x of [rx0 + 0.5, rx1 - 0.5]) for (const z of [1.05, 2.5]) // form-tie holes
-      k.put(CD, new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateX(PI / 2), x, dy0 - 0.001, z);
+    k.box(BW, rx0, dy0, rx1, fy + 0.26, 3.0, TOPU - 0.06);              // apron under the top
     k.box(M.barTop, rx0, ry0 + 0.035, x1, ry1, TOPU, TOPZ);              // cement top, flush with the front bar top
     k.box(CM, rx0, ry0 + 0.05, x1, dy0, TOPU - 0.05, TOPU);              // sub-top under the guest overhang
     k.box(M.ledWarm, rx0 + 0.3, dy0 - 0.1, rx1 - 0.3, dy0 - 0.07, TOPU - 0.075, TOPU - 0.06);   // LED wash line over the die
@@ -630,64 +628,56 @@ export function build(ctx) {
     k.done([S]);
   }
 
-  // ---- display: antiqued mirror on the wall, blackened-steel uprights and thin steel shelves in front of it
+  // ---- display (owner: cleaner, more elegant, minimal): one unbroken antiqued mirror and two long floating shelves
+  //      with a fine brass edge and a hidden light line. No uprights, bearers or canopy. One spaced row of bottles a shelf.
   const NB = Math.max(1, Math.round((ky1 - ky0) / 3.75)), bayLen = (ky1 - ky0) / NB;
-  const ST = [CH + 1.35, CH + 2.6, CH + 3.85].filter(z => z < SHT - 0.9);     // shelf top surfaces
-  const PT = 0.07, SX0 = WF + 0.055, SX1 = kx0 + 0.98;                        // post size, shelf back / front edge
+  const ST = [CH + 1.55, CH + 3.2].filter(z => z < SHT - 0.9);                // shelf top surfaces
+  const PT = 0.07, SX0 = WF + 0.02, SX1 = kx0 + 0.92, STH = 0.13;             // (PT kept for the end insets), shelf back / front edge, thickness
+  const MZ1 = Math.min(SHT, ST[ST.length - 1] + 2.0);                         // mirror stops a bottle's height above the top shelf
   const postY = j => (j === 0 ? ky0 + 0.04 + PT / 2 : j === NB ? ky1 - 0.04 - PT / 2 : ky0 + j * bayLen);
   {
     const k = kit('backMirror', 'fixture', 'rise', kx0 + 0.03, (ky0 + ky1) / 2);
-    k.box(MIRROR, kx0, ky0 + 0.05, WF + 0.02, ky1 - 0.05, CH + 0.33, SHT - 0.06);
-    k.box(BM, kx0, ky0 + 0.01, WF + 0.045, ky0 + 0.05, CH + 0.33, SHT); k.box(BM, kx0, ky1 - 0.05, WF + 0.045, ky1 - 0.01, CH + 0.33, SHT);
-    k.box(BM, kx0, ky0 + 0.05, WF + 0.035, ky1 - 0.05, CH + 0.33, CH + 0.37);
+    k.box(MIRROR, kx0, ky0 + 0.05, WF + 0.02, ky1 - 0.05, CH + 0.33, MZ1 - 0.03);
+    k.box(BR, kx0, ky0 + 0.03, WF + 0.03, ky0 + 0.05, CH + 0.33, MZ1); k.box(BR, kx0, ky1 - 0.05, WF + 0.03, ky1 - 0.03, CH + 0.33, MZ1);   // slim brass frame
+    k.box(BR, kx0, ky0 + 0.05, WF + 0.03, ky1 - 0.05, MZ1 - 0.03, MZ1);
     k.done(false);
   }
   for (let i = 0; i < NB; i++) {
-    const ya = postY(i), yb = postY(i + 1);
+    const ya = i === 0 ? ky0 + 0.35 : postY(i), yb = i === NB - 1 ? ky1 - 0.35 : postY(i + 1);
     const k = kit('backShelf' + (i + 1), 'fixture', 'rise', (SX0 + SX1) / 2, (ya + yb) / 2);
-    for (const j of (i === NB - 1 ? [i, i + 1] : [i])) {
-      const y = postY(j);
-      k.box(BM, SX1 - PT + 0.012, y - PT / 2, SX1 + 0.012, y + PT / 2, CH, SHT - 0.06);       // front upright
-      k.box(BM, WF + 0.02, y - PT / 2, SX0, y + PT / 2, CH + 0.33, SHT - 0.06);               // wall standard (divides the mirror)
-      k.box(BM, SX1 - PT - 0.02, y - 0.08, SX1 + 0.035, y + 0.08, CH, CH + 0.02);             // base plate
-      for (const z of ST) k.box(BM, SX0, y - 0.018, SX1 - PT, y + 0.018, z - 0.11, z - 0.035);   // shelf bearers
-    }
     for (const z of ST) {
-      k.box(BM, SX0, ya, SX1, yb, z - 0.035, z);                                             // 3/8" steel shelf
-      k.box(BM, SX1 - 0.025, ya + PT / 2, SX1, yb - PT / 2, z - 0.075, z + 0.035);           // front edge bar
-      k.box(M.ledWarm, SX1 - 0.15, ya + 0.1, SX1 - 0.11, yb - 0.1, z - 0.05, z - 0.035);     // LED strip under each shelf
+      k.box(BM, SX0, ya, SX1, yb, z - STH, z);                                               // floating shelf, 1 1/2" thick
+      k.box(BR, SX1, ya, SX1 + 0.012, yb, z - STH, z);                                       // fine brass edge
+      k.box(M.ledWarm, SX0 + 0.05, ya + (i === 0 ? 0.08 : 0), SX0 + 0.085, yb - (i === NB - 1 ? 0.08 : 0), z - STH - 0.012, z - STH);   // light line at the back, washing the mirror
     }
-    k.box(BM, kx0, ya - (i === 0 ? PT / 2 + 0.03 : 0), SX1 + 0.05, yb + (i === NB - 1 ? PT / 2 + 0.03 : 0), SHT - 0.06, SHT);   // canopy plate
-    k.box(BM, SX1 + 0.03, ya - (i === 0 ? PT / 2 + 0.03 : 0), SX1 + 0.05, yb + (i === NB - 1 ? PT / 2 + 0.03 : 0), SHT - 0.16, SHT - 0.06);
-    k.box(M.ledWarm, SX1 - 0.12, ya + 0.1, SX1 - 0.08, yb - 0.1, SHT - 0.075, SHT - 0.06);
+    for (const [end, y, sg] of [[i === 0, ya, 1], [i === NB - 1, yb, -1]]) if (end) for (const z of ST) k.box(BR, SX0, y - sg * 0.012, SX1 + 0.012, y, z - STH, z);   // brass end caps
     k.done([BM]);
   }
 
-  // ---- what stands on it: wine first, a spirits minority, stemware
-  const SLOTS = [['wine', 'coupe', 'wine'], ['stem', 'wine', 'wine'], ['wine', 'spirit', 'stem'], ['spirit', 'wine', 'wine']];   // [bay][tier]
+  // ---- what stands on it: wine first, a spirits minority, stemware. One row, in loose groups with air between them
+  const SLOTS = [['wine', 'wine'], ['stem', 'wine'], ['wine', 'spirit'], ['wine', 'coupe']];   // [bay][tier]
   const cut = (a, b, blocks) => {                       // [a,b] minus the blocked intervals
     let out = [[a, b]];
     for (const [c, d] of blocks) out = out.flatMap(([p, q]) => (d <= p || c >= q ? [[p, q]] : [[p, Math.min(q, c)], [Math.max(p, d), q]])).filter(([p, q]) => q - p > 0.35);
     return out;
   };
   const backBlocks = MW ? [[MW.y0 - 0.12, MW.y1 + 0.12]] : [];
-  const frontBlocks = backBlocks.concat(WELL && WELL[0] < kx0 + 0.9 ? [[WELL[1] - 0.12, WELL[3] + 0.12]] : []);
   for (let i = 0; i < NB; i++) {
-    const ya = postY(i) + PT / 2 + 0.06, yb = postY(i + 1) - PT / 2 - 0.06;
+    const ya = (i === 0 ? ky0 + 0.35 : postY(i)) + 0.18, yb = (i === NB - 1 ? ky1 - 0.35 : postY(i + 1)) - 0.18;
     const kb = kit('bottles' + (i + 1), 'decor', 'pop', kx0 + 0.55, (ya + yb) / 2, CH);
     const stems = [], coupes = [];
     ST.forEach((z, t) => {
-      const kind = SLOTS[i % SLOTS.length][t % 3];
+      const kind = SLOTS[i % SLOTS.length][t % 2];
       if (kind === 'stem' || kind === 'coupe') {
-        const n = Math.floor((yb - ya) / 0.335), list = kind === 'stem' ? stems : coupes;
-        for (let row = 0; row < 2; row++) for (let j = 0; j < n; j++) list.push(kb.m4(kx0 + 0.34 + row * 0.37, ya + (j + 0.5) * (yb - ya) / n, z));
+        const a = ya + 0.3, b = yb - 0.3, n = Math.floor((b - a) / 0.4), list = kind === 'stem' ? stems : coupes;
+        for (let j = 0; j < n; j++) list.push(kb.m4(kx0 + 0.5, a + (j + 0.5) * (b - a) / n, z));
         return;
       }
-      fillRow(kb, kx0 + 0.72, z, ya, yb, 0.05, kind);
-      fillRow(kb, kx0 + 0.36, z, ya, yb, 0.42, kind);
+      const m = (ya + yb) / 2, g = 0.32;                                        // two groups a bay, a clear gap between them
+      fillRow(kb, kx0 + 0.5, z, ya, m - g, 0.12, kind);
+      fillRow(kb, kx0 + 0.5, z, m + g, yb, 0.12, kind);
     });
-    for (const [a, b] of cut(ya, yb, frontBlocks)) fillRow(kb, kx0 + 0.74, CH, a, b, 0.22, 'wine');      // open bottles on the counter
-    for (const [a, b] of cut(ya, yb, backBlocks)) fillRow(kb, kx0 + 0.36, CH, a, b, 0.4, 'wine');
+    if (i % 2 === 0) for (const [a, b] of cut(ya + 0.6, yb - 0.6, backBlocks)) fillRow(kb, kx0 + 0.36, CH, a, Math.min(b, a + 1.3), 0.15, 'wine');   // a few open bottles on the counter
     kb.inst(M.glass, G.wineS, stems); kb.inst(M.glass, G.coupeS, coupes);
     kb.done(false);
   }
@@ -799,20 +789,22 @@ export function build(ctx) {
   for (const s of B.stools) {
     const k = kit(s.id, 'furniture', 'rise', s.x, s.y, 0, s.facing);       // local: front = -y, back = +y
     const H = s.seatH, BM = M.blackMetal, LE = M.leatherCognac;
-    k.lathe(LE, [[0, H - 0.2], [0.6, H - 0.2], [0.655, H - 0.17], [0.675, H - 0.1], [0.655, H - 0.035], [0.56, H - 0.005], [0, H + 0.01]], 0, 0, 0, 28);
-    k.cyl(BM, 0, 0, H - 0.26, H - 0.2, 0.6, 20, 0.62);
-    k.cyl(BM, 0, 0, H - 0.42, H - 0.26, 0.16, 12, 0.22);
+    // owner: comfier stools. A deep 3 1/2" cushion, 17 1/2" across, with a soft crowned top and a rolled edge
+    k.lathe(LE, [[0, H - 0.3], [0.63, H - 0.3], [0.7, H - 0.27], [0.73, H - 0.2], [0.735, H - 0.12], [0.715, H - 0.05], [0.65, H - 0.005], [0.4, H + 0.02], [0, H + 0.03]], 0, 0, 0, 32);
+    k.put(LE, new THREE.TorusGeometry(0.728, 0.014, 6, 32).rotateX(PI / 2), 0, 0, H - 0.165);                 // piped seam round the cushion
+    k.cyl(BM, 0, 0, H - 0.36, H - 0.3, 0.62, 20, 0.64);
+    k.cyl(BM, 0, 0, H - 0.52, H - 0.36, 0.16, 12, 0.22);
     for (let n = 0; n < 4; n++) {
       const a = PI / 4 + n * PI / 2, c = Math.cos(a), sn = Math.sin(a);
-      k.strut(BM, [c * 0.6, sn * 0.6, 0.2], [c * 0.26, sn * 0.26, H - 0.26], 0.03, 8, 0.04);
+      k.strut(BM, [c * 0.6, sn * 0.6, 0.2], [c * 0.26, sn * 0.26, H - 0.36], 0.03, 8, 0.04);
       k.strut(BR, [c * 0.628, sn * 0.628, 0.02], [c * 0.6, sn * 0.6, 0.2], 0.034, 8, 0.034);      // brass sabot
       k.cyl(BM, c * 0.63, sn * 0.63, 0, 0.02, 0.045, 8);                                         // floor glide
     }
     const ringZ = 0.95, ringR = 0.6 - 0.34 * (ringZ - 0.2) / (H - 0.46) + 0.012;
     k.put(BR, new THREE.TorusGeometry(ringR, 0.03, 8, 28).rotateX(PI / 2), 0, 0, ringZ);
     k.put(BM, new THREE.TorusGeometry(0.6 - 0.34 * (1.75 - 0.2) / (H - 0.46), 0.018, 6, 20).rotateX(PI / 2), 0, 0, 1.75);
-    // low curved back
-    const bz0 = H + 0.24, bz1 = H + 0.74, ri = 0.575, ro = 0.68, cr = 0.035, span = 0.84;
+    // padded wrap-around back: 10" tall, 2" thick, hugging the back half of the seat
+    const bz0 = H + 0.14, bz1 = H + 0.98, ri = 0.6, ro = 0.77, cr = 0.07, span = 1.12;
     k.add(LE, new THREE.LatheGeometry([[ri + cr, bz0], [ro - cr, bz0], [ro - 0.01, bz0 + 0.01], [ro, bz0 + cr], [ro, bz1 - cr], [ro - 0.01, bz1 - 0.01],
       [ro - cr, bz1], [ri + cr, bz1], [ri + 0.01, bz1 - 0.01], [ri, bz1 - cr], [ri, bz0 + cr], [ri + 0.01, bz0 + 0.01], [ri + cr, bz0]]
       .map(p => new THREE.Vector2(p[0], p[1])), 16, PI - span, span * 2));
@@ -821,12 +813,12 @@ export function build(ctx) {
       k.cyl(LE, c * rm, sn * rm, bz0 + 0.03, bz1 - 0.03, (ro - ri) / 2, 10);
       k.sph(LE, c * rm, sn * rm, bz1 - 0.035, (ro - ri) / 2, undefined, 10, 6); k.sph(LE, c * rm, sn * rm, bz0 + 0.035, (ro - ri) / 2, undefined, 10, 6);
     }
-    for (const a of [PI / 2 - 0.42, PI / 2 + 0.42]) {                          // two straps up the back of the pad
+    for (const a of [PI / 2 - 0.5, PI / 2 + 0.5]) {                            // two straps up the back of the pad
       const c = Math.cos(a), sn = Math.sin(a), rs = ro + 0.018;
-      k.strut(BM, [c * 0.56, sn * 0.56, H - 0.235], [c * rs, sn * rs, H - 0.12], 0.02, 6);
-      k.strut(BM, [c * rs, sn * rs, H - 0.12], [c * rs, sn * rs, H + 0.56], 0.02, 6);
-      k.sph(BM, c * rs, sn * rs, H - 0.12, 0.02, undefined, 6, 5);
-      k.sph(BR, c * rs, sn * rs, H + 0.56, 0.027, undefined, 8, 6);
+      k.strut(BM, [c * 0.58, sn * 0.58, H - 0.335], [c * rs, sn * rs, H - 0.2], 0.022, 6);
+      k.strut(BM, [c * rs, sn * rs, H - 0.2], [c * rs, sn * rs, H + 0.74], 0.022, 6);
+      k.sph(BM, c * rs, sn * rs, H - 0.2, 0.022, undefined, 6, 5);
+      k.sph(BR, c * rs, sn * rs, H + 0.74, 0.029, undefined, 8, 6);
     }
     k.done(true);
   }

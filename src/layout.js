@@ -72,7 +72,7 @@ export const ROOMS = [
   { id: 'wc',       label: 'Existing unisex',  rect: [0, 50.28, 4.49, 58.55],      finish: 'wc' },
   { id: 'wcAlcove', label: 'Existing unisex',  rect: [4.49, 50.28, 5.66, 53.17],   finish: 'wc' },
   { id: 'storage',  label: 'Storage',          rect: [13.16, 41.88, 17.667, 53.13], finish: 'boh' },
-  { id: 'utility',  label: 'Water heater',       rect: [12.74, 53.55, 17.667, 58.55], finish: 'boh' },
+  { id: 'utility',  label: 'Rear alcove',       rect: [12.74, 53.55, 17.667, 58.55], finish: 'boh' },
 ];
 
 // ---------------------------------------------------------------- the bar (west side)
@@ -98,12 +98,13 @@ export const BAR = {
 };
 
 // ---------------------------------------------------------------- banquette run (east wall)
+const BQ_N = 8, BQ_Y = Array.from({ length: BQ_N }, (_, i) => +(16.23 + (i + 0.5) * 25.3 / BQ_N).toFixed(3));   // table / chair centres (owner: eight sets, ten was crowded)
 export const BANQUETTE = {
   bench: { rect: [15.99, 16.23, 17.667, 41.53], seatH: 1.5, backH: 3.6, facing: 'W' }, // 25'-3" long
-  tables: [[16.31, 20.31], [21.62, 25.62], [26.93, 30.93], [32.25, 36.25], [37.55, 41.53]]
-    .map(([y0, y1], i) => ({ id: 'bq' + (i + 1), rect: [14.49, y0, 15.83, y1], h: 2.5 })), // 16" x 48" tables
-  chairs: [17.23, 19.42, 22.54, 24.73, 27.85, 30.05, 33.17, 35.36, 38.47, 40.53]
-    .map((y, i) => ({ id: 'bqc' + (i + 1), x: 13.39, y, facing: 'E', seatH: 1.5 })),
+  // owner: single square cocktail tables instead of the 16" x 48" doubles. Eight 18" squares, evenly spaced along the
+  // bench (about 20" between them), each with one chair and one bench seat.
+  tables: BQ_Y.map((y, i) => ({ id: 'bq' + (i + 1), rect: [14.4, y - 0.75, 15.9, y + 0.75], h: 2.5 })),
+  chairs: BQ_Y.map((y, i) => ({ id: 'bqc' + (i + 1), x: 13.35, y, facing: 'E', seatH: 1.5 })),
 };
 
 // ---------------------------------------------------------------- two-tops north of the bar
@@ -121,7 +122,7 @@ export const LOUNGE = {
   armchair: { rect: [12.16, 9.29, 14.56, 11.69], facing: 'S', seats: 1, seatH: 1.4 },
   coffee:   { rect: [11.38, 3.64, 13.8, 8.2], h: 1.33 },
   sideTables: [{ rect: [14.93, 0.54, 17.35, 2.54], h: 1.8 }, { rect: [14.93, 9.33, 17.35, 11.33], h: 1.8 }],
-  plant:    { x: 15.3, y: 13.9, r: 2.7, h: 7.5, potR: 1.1, potH: 2.1 },      // owner: huge, 3/4 of the way to the ceiling   // on the plan; owner: in a cement planter
+  plant:    { x: 15.3, y: 13.9, r: 3.4, h: 9.3, potR: 1.3, potH: 2.4 },      // owner: huge, 3/4 of the way to the ceiling   // on the plan; owner: in a cement planter
   // owner items, not on the permit plan (that area is "standing area" there):
   highTop:  { x: 2.3, y: 6.0, r: 1.25, h: 3.5 },                           // owner: small 30" round standing table by the entry
   monstera: { x: 1.3, y: 1.35, r: 2.0, h: 7.5, potR: 0.95, potH: 1.9 },   // in the corner west of the front door, cement planter
@@ -130,13 +131,12 @@ export const LOUNGE = {
 // ---------------------------------------------------------------- wall art (owner: 50" x 50" paintings; positions est)
 // wall face is given by a point on the wall and the way the painting faces; z = height of its centre.
 export const ART = [
-  // east wall over the banquette, one in each gap between the five wall sconces (sconces sit over the table centres)
-  { id: 'art1', x: 17.667, y: 20.97, facing: 'W', z: 6.35, size: 50 / 12 },
-  { id: 'art2', x: 17.667, y: 26.28, facing: 'W', z: 6.35, size: 50 / 12 },
-  { id: 'art3', x: 17.667, y: 31.59, facing: 'W', z: 6.35, size: 50 / 12 },
-  { id: 'art4', x: 17.667, y: 36.90, facing: 'W', z: 6.35, size: 50 / 12 },
-  { id: 'art5', x: 0,      y: 5.4,   facing: 'E', z: 6.0,  size: 50 / 12 },   // west wall beside the entry high-top
-  { id: 'art6', x: 3.0,    y: 33.03, facing: 'S', z: 5.9,  size: 50 / 12 },   // office wall, over the two-top north of the bar
+  // east wall over the banquette. Owner: only two here, at the third points of the bench (the wall sconces are gone)
+  // (`paint` picks the artwork, so removing an entry does not reshuffle the others)
+  { id: 'art1', x: 17.667, y: 24.66, facing: 'W', z: 6.35, size: 50 / 12, paint: 0 },
+  { id: 'art2', x: 17.667, y: 33.10, facing: 'W', z: 6.35, size: 50 / 12, paint: 1 },
+  { id: 'art5', x: 0,      y: 5.4,   facing: 'E', z: 6.0,  size: 50 / 12, paint: 4 },   // west wall beside the entry high-top
+  { id: 'art6', x: 3.0,    y: 33.03, facing: 'S', z: 5.9,  size: 50 / 12, paint: 5 },   // office wall, over the two-top north of the bar
   { id: 'art7', x: 17.667, y: 5.92,  facing: 'W', z: 6.35, size: 50 / 12, paint: 6 },   // owner: above the couch
 ];
 
@@ -150,6 +150,7 @@ export const BOH = {
   wc: {                                             // existing unisex
     toilet: { x: 0, y: 57.11, facing: 'E' },
     sink:   { x: 5.66, y: 51.75, facing: 'W' },     // lavatory on the east wall of the wide part
+    waterHeater: { tag: 'E11', x: 1.13, y: 51.7, r: 1.0, h: 5.0 },   // owner (2026-12-29): in the existing restroom's south-west corner, as the permit sheet draws it
   },
   office: {
     desk:     { rect: [0, 34.6, 2.0, 38.1], h: 2.5, facing: 'E' },         // est
@@ -162,25 +163,24 @@ export const BOH = {
     shelves: [{ tag: 'E9', rect: [15.78, 42.0, 17.53, 48.0], h: 7.0, facing: 'W' },   // stainless storage shelving
               { tag: 'E9', rect: [15.78, 48.0, 17.53, 53.0], h: 7.0, facing: 'W' }],
   },
-  utility: {                                                                // rear alcove (the mop sink moved to the office)
-    // owner: the water heater goes back where the first drawing had it, in the rear alcove (the permit sheet draws
-    // it in the existing restroom and marks it VERIFY)
-    waterHeater: { tag: 'E11', x: 14.2, y: 54.8, r: 1.0, h: 5.0 },
+  utility: {                                                                // rear alcove: nothing fixed (the mop sink moved to the office)
+    // owner: a nice mirror and a plant by the window instead of the bins
+    mirror: { x: 17.667, y: 55.25, facing: 'W', w: 3.0, h: 6.6, z0: 0.45 },  // arched, brass frame, on the east wall
+    plant:  { x: 16.15, y: 57.2, potR: 0.8, potH: 1.7, h: 7.0 },             // under the north window, cement planter
   },
   elecPanel: { x: 4.87, y: 57.7, w: 1.33, facing: 'E', z: 4.0 },
   fireExt: [{ x: 0.0, y: 28.0, facing: 'E', z: 4.5 }, { x: 6.03, y: 51.84, facing: 'E', z: 3.5 }],
   exitSigns: [{ x: 10.42, y: 58.55, facing: 'S', z: 7.6 }, { x: 5.33, y: 0, facing: 'N', z: 9.5 }],
 };
 
-// ---------------------------------------------------------------- every seat in the house (37)
+// ---------------------------------------------------------------- every seat in the house (33)
 export function allSeats() {
   const s = [];
   BAR.stools.forEach(o => s.push({ ...o, kind: 'stool' }));
   BANQUETTE.chairs.forEach(o => s.push({ ...o, kind: 'chair' }));
   BANQUETTE.tables.forEach((t, i) => {
     const [, y0, , y1] = t.rect, m = (y0 + y1) / 2;
-    s.push({ id: 'bqb' + (2 * i + 1), x: 16.75, y: m - 1.0, facing: 'W', seatH: 1.5, kind: 'bench' });
-    s.push({ id: 'bqb' + (2 * i + 2), x: 16.75, y: m + 1.0, facing: 'W', seatH: 1.5, kind: 'bench' });
+    s.push({ id: 'bqb' + (i + 1), x: 16.75, y: m, facing: 'W', seatH: 1.5, kind: 'bench' });       // one bench seat per table
   });
   TWOTOPS.forEach(t => t.chairs.forEach(o => s.push({ ...o, kind: 'chair' })));
   const so = LOUNGE.sofa.rect, lv = LOUNGE.loveseat.rect, ac = LOUNGE.armchair.rect;
@@ -220,13 +220,14 @@ export function allObstacles() {
   LOUNGE.sideTables.forEach((t, i) => R('side' + i, 'table', t.rect, t.h));
   o.push({ id: 'plant', kind: 'plant', circle: [LOUNGE.plant.x, LOUNGE.plant.y, LOUNGE.plant.potR], h: 7.5 });
   o.push({ id: 'monstera', kind: 'plant', circle: [LOUNGE.monstera.x, LOUNGE.monstera.y, LOUNGE.monstera.potR], h: 7.5 });
+  if (BOH.utility.plant) o.push({ id: 'alcovePlant', kind: 'plant', circle: [BOH.utility.plant.x, BOH.utility.plant.y, BOH.utility.plant.potR], h: 7 });
   o.push({ id: 'hightop', kind: 'table', circle: [LOUNGE.highTop.x, LOUNGE.highTop.y, LOUNGE.highTop.r], h: 3.5 });
   const f = BOH;
   R('adaToilet', 'fixture', [0, f.ada.toilet.y - 0.75, 2.35, f.ada.toilet.y + 0.75], 2.5);
   R('adaSink', 'fixture', [0, f.ada.sink.y - 0.85, 1.6, f.ada.sink.y + 0.85], 2.8);
   R('wcToilet', 'fixture', [0, f.wc.toilet.y - 0.75, 2.35, f.wc.toilet.y + 0.75], 2.5);
   R('wcSink', 'fixture', [f.wc.sink.x - 1.6, f.wc.sink.y - 0.85, f.wc.sink.x, f.wc.sink.y + 0.85], 2.8);
-  o.push({ id: 'waterHeater', kind: 'equipment', circle: [f.utility.waterHeater.x, f.utility.waterHeater.y, f.utility.waterHeater.r], h: 5 });
+  o.push({ id: 'waterHeater', kind: 'equipment', circle: [f.wc.waterHeater.x, f.wc.waterHeater.y, f.wc.waterHeater.r], h: 5 });
   R('desk', 'table', f.office.desk.rect, 2.5);
   R('officeChair', 'chair', [f.office.chair.x - 0.8, f.office.chair.y - 0.8, f.office.chair.x + 0.8, f.office.chair.y + 0.8], 2.8);
   f.storage.shelves.forEach((s, i) => R('shelf' + i, 'equipment', s.rect, s.h));

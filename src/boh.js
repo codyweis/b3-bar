@@ -317,25 +317,22 @@ export function build(ctx) {
     hook('adaHook', x1, y0 + 0.65, 'W', 4.0);
   }
   // ---- 2. existing unisex restroom: L-shaped, lavatory on the east wall of the wide south end, toilet at the north end,
+  //         tank water heater E11 in the south-west corner
   {
-    const [x0, y0, , y1] = room('wc'), al = room('wcAlcove'), w = B.wc, s = w.sink;
+    const [x0, y0, , y1] = room('wc'), al = room('wcAlcove'), w = B.wc, s = w.sink, wh = w.waterHeater;
     toilet('wcToilet', w.toilet, false);
     sink('wcSink', s, 2.75);
     mirror('wcMirror', s.x, s.y, s.facing, 4.7, 1.5, 2.3);
     vanityLight('wcVanityLight', s.x, s.y, s.facing, 6.25);
     soap('wcSoap', s.x, s.y - 1.03, s.facing, 3.7);
     notice('wcNotice', (al[0] + al[2]) / 2, y0, 'N', 4.6);
-    const tx = (x0 + s.x - 1.5) / 2;                                        // middle of the south wall
+    const tx = (wh.x + wh.r + s.x - 1.5) / 2;                               // south wall, between the heater and the lavatory
     towelDisp('wcTowels', tx, y0, 'N', 4.3);
     bin('wcBin', tx, y0 + 0.57);
     tpHolder('wcTP', x0 + 2.9, y1, 'S', 2.0);
     hook('wcHook', x0, w.toilet.y - 2.6, 'E', 4.6);
 
-  }
-
-  // ---------------- E11: electric tank water heater (20" jacket in a 24" drain pan). Owner: back in the rear alcove,
-  // where the first drawing had it. It stands against the alcove's south wall and is strapped to it.
-  function waterHeater(wh, y0) {
+    // ---------------- E11: electric tank water heater (20" jacket in a 24" drain pan), strapped to the west wall
     const wx = wh.x, wy = wh.y, R = wh.r, hh = wh.h, tr = R - 0.14;
     const TOP = 9.0 + 0.04;                           // shell.js puts a 9' lid over the non-FOH rooms; risers stop just inside it
     const F = PI * 0.75;                              // the front (labels, element covers) faces north-east, into the room
@@ -359,9 +356,9 @@ export function build(ctx) {
       for (const z of [1.68, 3.9]) {                                                                                               // seismic straps to the west wall
         k.band(GALV, [wx, wy, z], tr + 0.012, 0.1, 0, PI * 2, 24);
         for (const q of [-1, 1]) {
-          const xx = wx + q * (tr + 0.014), yv = y0 + SK.boh;
-          k.slab(GALV, [xx, wy, z + 0.05], [xx, yv, z + 0.05], 0.012, 0.1);
-          k.bx(GALV, xx - 0.09, yv - 0.005, z - 0.03, xx + 0.09, yv + 0.02, z + 0.13); k.ball(CAP, [xx, yv + 0.02, z + 0.05], 0.028, 6);
+          const yy = wy + q * (tr + 0.014), xw = x0 + SK.tile;
+          k.slab(GALV, [wx, yy, z + 0.05], [xw, yy, z + 0.05], 0.012, 0.1);
+          k.bx(GALV, xw - 0.005, yy - 0.09, z - 0.03, xw + 0.02, yy + 0.09, z + 0.13); k.ball(CAP, [xw + 0.02, yy, z + 0.05], 0.028, 6);
         }
       }
       k.tube(BRASSY, at(F, tr - 0.02, 0.66), at(F, tr + 0.16, 0.66), 0.04, 8); k.tube(BRASSY, at(F, tr + 0.16, 0.66), at(F, tr + 0.2, 0.66), 0.055, 8);   // drain valve
@@ -848,50 +845,12 @@ export function build(ctx) {
   }
 
   // =====================================================================================================
-  // 5. REAR ALCOVE — water heater E11 (owner: back where the first drawing had it), refuse, recycling, hand truck
+  // 5. REAR ALCOVE — nothing fixed lives here now (the mop sink moved to the office)
   // =====================================================================================================
   {
     const ut = room('utility'), yw = ut[1] + SK.boh;
-    if (B.utility.waterHeater) waterHeater(B.utility.waterHeater, ut[1]);
-    {                                                   // empty hand truck parked against the east wall, by the south-east corner
-      const F0 = 0.1, lean = z => F0 + 0.22 * (1 - z / 4.25), k = K('handTruck', 'furniture', 'rise', ut[2], ut[1] + 1.2, 'W', 0, SK.boh);
-      for (const s of [-1, 1]) k.tube(RED, [s * 0.5, 0.05, lean(0.05)], [s * 0.5, 4.25, F0], 0.035, 8);
-      for (const z of [0.9, 2.2, 3.5, 4.25]) k.tube(RED, [-0.5, z, lean(z)], [0.5, z, lean(z)], z > 4 ? 0.035 : 0.028, 8);
-      k.tube(DARK, [-0.28, 4.25, F0], [0.28, 4.25, F0], 0.045, 8);
-      k.bx(GREY, -0.6, 0, F0 + 0.22, 0.6, 0.035, F0 + 0.85); k.bx(GREY, -0.6, 0, F0 + 0.2, 0.6, 0.45, F0 + 0.235);                 // toe plate
-      k.tube(0x2a2a2a, [-0.7, 0.25, F0 + 0.16], [0.7, 0.25, F0 + 0.16], 0.03, 6);
-      for (const s of [-1, 1]) { k.tube(DARK, [s * 0.62, 0.25, F0 + 0.16], [s * 0.72, 0.25, F0 + 0.16], 0.25, 16); k.tube(GREY, [s * 0.72, 0.25, F0 + 0.16], [s * 0.73, 0.25, F0 + 0.16], 0.1, 10); }
-      k.done();
-    }
-    {                                                   // folding wet-floor sign
-      const sx = ut[2] - 1.9, sy = yw + 0.78, k = KP('wetFloorSign', 'decor', 'rise', sx, sy);
-      for (const s of [-1, 1]) {
-        const q = f => [sx + s * (0.42 - 0.39 * f), sy, 0.02 + 2.08 * f];
-        k.slab(YEL, q(0), q(1), 0.95, 0.04, 0.012);
-        k.slab(DARK, q(0.34), q(0.43), 0.68, 0.05); k.slab(RED, q(0.56), q(0.8), 0.4, 0.05); k.slab(DARK, q(0.18), q(0.22), 0.5, 0.05);
-      }
-      k.tube(DARK, [sx, sy - 0.42, 2.1], [sx, sy + 0.42, 2.1], 0.04, 6);
-      k.done();
-    }
-    {                                                   // refuse can + recycling bin with empties, under the rear window
-      const yN = ut[3] - SK.boh, cx = ut[2] - 1.15, cy = yN - 1.0, rx = cx - 1.9, ry = yN - 0.62, k = KP('trashBins', 'decor', 'rise', cx - 0.9, cy);
-      k.lathe(0x62676a, [[0, 0], [0.72, 0], [0.75, 0.04], [0.9, 2.25], [0.93, 2.25], [0.93, 2.32], [0.86, 2.32], [0.72, 0.1], [0, 0.1]], [cx, cy, 0], 18);
-      k.lathe(0x151617, [[0.936, 2.0], [0.94, 2.34], [0.86, 2.34], [0.8, 1.7], [0, 1.6]], [cx, cy, 0], 18);
-      for (const s of [-1, 1]) k.bx(0x62676a, cx - 0.2, cy + s * 0.9 - 0.06, 1.9, cx + 0.2, cy + s * 0.9 + 0.06, 2.05, 0.02);          // handles
-      const RB = 0x2f5f8f, bw = 0.75, bd = 0.42, tw = 0.85, td = 0.5, wt = 0.05, zr = 2.4;    // open-topped bin: four splayed walls
-      for (const q of [-1, 1]) {
-        k.loft(RB, rect4(rx + q * bw, ry - bd, rx + q * (bw - wt), ry + bd, 0.02), rect4(rx + q * tw, ry - td, rx + q * (tw - wt), ry + td, zr));
-        k.loft(RB, rect4(rx - bw, ry + q * bd, rx + bw, ry + q * (bd - wt), 0.02), rect4(rx - tw, ry + q * td, rx + tw, ry + q * (td - wt), zr));
-      }
-      k.bx(RB, rx - bw, ry - bd, 0.02, rx + bw, ry + bd, 0.08);
-      k.bx(0x16191c, rx - bw - 0.02, ry - bd - 0.02, 1.5, rx + bw + 0.02, ry + bd + 0.02, 1.56);                                       // liner full of empties
-      k.bx(WHITE, rx - 0.3, ry - td + 0.025, 1.2, rx + 0.3, ry - td + 0.05, 1.7);
-      [[-0.5, 0.1, 0.12, -0.05], [-0.1, -0.12, -0.1, 0.06], [0.3, 0.15, 0.06, 0.1], [0.55, -0.1, -0.12, -0.04]].forEach(([dx, dy, lx, ly], i) => {
-        const z = 1.5 + (i % 2) * 0.12, A = [rx + dx, ry + dy, z], Bq = [rx + dx + lx, ry + dy + ly, z + 0.6], C2 = [rx + dx + lx * 1.15, ry + dy + ly * 1.15, z + 0.69], D = [rx + dx + lx * 1.45, ry + dy + ly * 1.45, z + 0.95];
-        k.tube(M.bottleGreen, A, Bq, 0.125, 8); k.tube(M.bottleGreen, Bq, C2, 0.125, 8, 0.045); k.tube(M.bottleGreen, C2, D, 0.045, 8);
-      });
-      k.done();
-    }
+    // owner: no bins, hand truck or wet-floor sign here any more. The alcove now has a mirror and a plant (decor.js).
+    void ut; void yw;
   }
 
   // =====================================================================================================

@@ -362,15 +362,15 @@ function genTerrazzo(baseHex) {
 }
 
 // sealed concrete (mottling, hairline cracks) — with `joints` it is a 5' sidewalk flag with tooled joints + broom finish
-function genConcrete(seed, joints) {
+function genConcrete(seed, joints, smooth) {   // smooth: polished cast slab, soft clouding, no cracks, few pinholes
   const N = 512, n = N * N, col = new Uint8Array(n * 4), dat = new Uint8Array(n * 4), H = new Float32Array(n), V = new Float32Array(n);
   const A = F.A, B = F.B, G = F.G, NN = F.N, ig = 1 / 1.5;
-  veins(V, N, seed, joints ? 3 : 4, { dir: 1.0, spread: 6, w0: 0.65, w1: 0.45, i0: 0.5, len0: 0.25, len1: 0.6, wobble: 0.01, jag: 1.3, pull: 0.02, soft: false });
+  if (!smooth) veins(V, N, seed, joints ? 3 : 4, { dir: 1.0, spread: 6, w0: 0.65, w1: 0.45, i0: 0.5, len0: 0.25, len1: 0.6, wobble: 0.01, jag: 1.3, pull: 0.02, soft: false });
   let o = 0, q = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, o += 4, q++) {
     const a = A[((y + seed) & SM) * S + ((x + seed * 3) & SM)], b = B[((y + seed * 5) & SM) * S + ((x + 31) & SM)], nz = NN[q], v = V[q];
     const sp = hash2(x, y, seed);
-    let l = (1 + (joints ? 0.26 : 0.42) * (a - 0.5) + (joints ? 0.10 : 0.30) * (b - 0.5)) * (0.95 + 0.10 * nz) * (sp > 0.99 ? 0.7 : sp < 0.012 ? 1.2 : 1) * (1 - 0.55 * v);
+    let l = (1 + (joints ? 0.26 : smooth ? 0.34 : 0.42) * (a - 0.5) + (joints ? 0.10 : smooth ? 0.16 : 0.30) * (b - 0.5)) * (0.95 + (smooth ? 0.05 : 0.10) * nz) * (sp > (smooth ? 0.9985 : 0.99) ? 0.7 : sp < (smooth ? 0.002 : 0.012) ? 1.2 : 1) * (1 - 0.55 * v);
     let h = 0.5 + 0.2 * (a - 0.5) + 0.25 * (nz - 0.5) - 0.5 * v, rr = 0.80 + 0.55 * b + 0.2 * (nz - 0.5);
     if (joints) {
       const g = G[q]; h += 0.22 * (g - 0.5); rr = 1.0 + 0.1 * (g - 0.5);
@@ -605,6 +605,7 @@ export function createMaterials(ctx = {}) {
   gen('terrazzo', () => genTerrazzo(0xb9b2a4));
   gen('concrete', () => genConcrete(5, false));
   gen('sidewalk', () => genConcrete(9, true));
+  gen('polished', () => genConcrete(13, false, true));
   gen('asphalt', () => genAsphalt());
   gen('leather', () => genLeather());
   gen('weave', () => genWeave());
@@ -619,8 +620,10 @@ export function createMaterials(ctx = {}) {
 
   const M = {
     // --- architecture (world-space projection: adjacent pieces line up, nothing swims when a unit animates)
-    wallGreen:    std(0xb39a7e, 0.68, 0, W(T.plaster, 3.0, { depth: 0.0016, macro: [0.13, 0.6], contrast: 1.35 })),   // FOH walls: tan Roman-clay plaster, soft burnished sheen (key name kept from the old green)
-    wallPanel:    std(0x3a2416, 0.55, 0, W(T.panel, PANEL, { depth: 0.0035 })),                             // FOH wainscot: vertical walnut boards, reveal every 8"
+    wallGreen:    std(0x867f74, 0.72, 0, W(T.plaster, 3.0, { depth: 0.0016, macro: [0.13, 0.6], contrast: 1.35 })),   // FOH walls: warm grey-taupe clay plaster (owner's reference photo), soft matte (key name kept from the old green)
+    wallPanel:    std(0x3a2416, 0.55, 0, W(T.panel, PANEL, { depth: 0.0035 })),
+    barBase:      std(0x2c2018, 0.6, 0, W(T.panel, PANEL, { depth: 0.0035 })),                              // bar base: dark brown vertical boards under the concrete top
+    barBaseRail:  std(0x261b14, 0.55, 0, O(T.wood, WOOD, { rot: [0, 1], depth: 0.00012, off: [0.57, 0.83], contrast: 0.9 })),   // its solid rails                             // FOH wainscot: vertical walnut boards, reveal every 8"
     wallBrick:    std(0x7a4a38, 0.9, 0, W(T.brick, BRICK, { depth: 0.004, macro: [0.06, 1.3] })),           // east wall: exposed running-bond brick
     wallBOH:      std(0xd8d4c8, 0.9, 0, W({ data: T.stipple.data }, 0.3, { depth: 0.00018, macro: [0.025, 1.1] })), // office / storage paint (roller stipple)
     wallExterior: std(0x2a2a2c, 0.9, 0, W({ data: T.stipple.data }, 0.45, { depth: 0.0004, macro: [0.06, 0.9] })),
@@ -635,9 +638,10 @@ export function createMaterials(ctx = {}) {
     walnut:       std(0x5a3a22, 0.45, 0, O(T.wood, WOOD, { rot: [0, 1], depth: 0.00012, off: [0.13, 0.41] })),
     walnutDark:   std(0x2e1c10, 0.5, 0, O(T.wood, WOOD, { rot: [0, 1], depth: 0.00012, off: [0.57, 0.83], contrast: 0.9 })),
     oak:          std(0xa07a4e, 0.55, 0, O(T.wood, [1.5, 0.5], { rot: [0, 1], depth: 0.00012, off: [0.31, 0.19], contrast: 0.6 })),
-    barTop:       std(0x7c7872, 0.32, 0, O(T.concrete, 2.6, { depth: 0.00025, macro: [0.08, 1.4], jit: 0 }), { envMapIntensity: 1.0 }),   // bar + back-bar tops: polished, sealed cast cement
-    cement:       std(0x737069, 0.74, 0, O(T.concrete, 2.2, { depth: 0.0006, macro: [0.10, 1.1], jit: 0, off: [0.37, 0.61] })),             // cast cement bar front
+    barTop:       std(0x5d5f5e, 0.36, 0, O(T.polished, 4.2, { depth: 0.00015, macro: [0.10, 0.9], jit: 0 }), { envMapIntensity: 1.0 }),   // bar + back-bar tops: polished, sealed cast cement
+    cement:       std(0x7d7f7e, 0.62, 0, O(T.polished, 3.4, { depth: 0.0003, macro: [0.10, 1.0], jit: 0, off: [0.37, 0.61] })),             // cast cement bar front
     cementDark:   std(0x34322f, 0.85, 0, O(T.concrete, 2.2, { depth: 0.0006, jit: 0, off: [0.11, 0.29] })),                                   // recessed toe-kick / reveals
+    tableDark:    std(0x241b15, 0.42, 0, O(T.wood, WOOD, { rot: [0, 1], depth: 0.00012, off: [0.23, 0.67], contrast: 0.8 }), { envMapIntensity: 0.9 }),   // cocktail table tops: dark espresso-stained wood (owner)
     marble:       std(0xe8e4dc, 0.2, 0, O(T.marble, 0.9, {}), { envMapIntensity: 1.2 }),      // white marble cafe tables
     terrazzo:     std(0xb9b2a4, 0.35, 0, O(T.terrazzo, 0.5, {})),
     // --- metal

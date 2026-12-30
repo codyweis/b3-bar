@@ -55,14 +55,14 @@ export function build(ctx) { /* ctx = { THREE, L, C, M, doors, onUpdate(fn(dt,t)
 - Anything interactive (doors) goes through `ctx.doors` — see shell assignment.
 
 ## Design direction (revised by the owner)
-A small neighbourhood WINE bar at night (stemware and wine bottles, no beer taps). Walls: tan Roman-clay plaster, full height,
+A small neighbourhood WINE bar at night (stemware and wine bottles, no beer taps). Walls: warm grey-taupe clay plaster (owner's reference photo), full height,
 soft and matte with gentle trowel movement (`M.wallGreen` keeps its old key but is now this tan clay), black base trim, no wood
 wainscot. The east wall behind the banquette is the same clay plaster (no exposed brick any more). Closed suspended ceiling at 10'-0" (black tile in a black-painted
-grid). Polished cement floor. Cast cement bar (front and top, `M.cement` / `M.cementDark` / `M.barTop`) with aged brass details.
-LESS WOOD than before: no walnut cladding on the back bar (stainless undercounter equipment, cement counter, slim blackened-steel
+grid). Polished cement floor. The bar is a chunky 3 1/2" smooth grey polished-concrete top (`M.barTop`) on a dark brown wood base (`M.barBase` boards, `M.barBaseRail` rails) with aged brass details; back counter in the same concrete.
+LESS WOOD than before (the bar base is the one exception): no walnut cladding on the back bar (stainless undercounter equipment, cement counter, two long floating shelves over one unbroken mirror
 shelving); wood stays only on loose furniture (tables, chair frames) and doors. Cognac leather stools, bottle-green channel-tufted
-banquette, small white-marble tables, a blue-velvet lounge by the front windows, plants in cast cement planters, 50" x 50"
-paintings on the walls. No neon "B3" sign. The bar is closed at its south (entrance) end by a cement return (`BAR.returnS`); the only way behind it is round the north end. The ice machine (E8) and mop sink (E10) are in the OFFICE (`BOH.office.iceMaker`, `BOH.office.mopSink`), not in storage / the rear alcove. Warm 2200-2700K light, pools not floods.
+banquette, single 18" square dark-wood cocktail tables (no wall sconces, two paintings over the banquette), padded cognac bar stools, a blue-velvet lounge by the front windows, plants in cast cement planters, 50" x 50"
+paintings on the walls. No neon "B3" sign. The rear alcove holds an arched brass mirror and a tall plant (`BOH.utility`), no bins. The bar is closed at its south (entrance) end by a cement return (`BAR.returnS`); the only way behind it is round the north end. The ice machine (E8) and mop sink (E10) are in the OFFICE (`BOH.office.iceMaker`, `BOH.office.mopSink`), not in storage / the rear alcove. Warm 2200-2700K light, pools not floods.
 Detail matters: the goal is a model that feels built, not blocked out — bevels, reveals, legs, brackets, handles,
 props — while staying inside the budget.
 
