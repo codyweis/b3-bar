@@ -270,7 +270,8 @@ export function build(ctx) {
 
   // ---- rug (first, so it rises before the furniture standing on it)
   {
-    const r = [Math.max(9.75, 9.6), 0.45, 17.3, 11.5], w = r[2] - r[0], d = r[3] - r[1], th = 0.4 / 12;
+    const cf = LG.coffee.rect, r = LG.rug ? LG.rug.rect : [cf[0] - 0.8, cf[1] - 1.15, cf[2] + 1.5, cf[3] + 0.9];   // owner: small rug round the coffee table, clear of the walkway
+    const w = r[2] - r[0], d = r[3] - r[1], th = 0.4 / 12;
     const u = mk('rug', (r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 'S', 'decor');
     const B = new Batch();
     B.box(M.rug, w, th, d, 0, 0, 0);
@@ -281,7 +282,7 @@ export function build(ctx) {
         B.box(RUGBAND, bw, lift, fd - 2 * bw, s * (fw / 2 - bw / 2), th, 0, col);
       }
     };
-    frame(0.28, 0.04, 0xa88a55); frame(0.4, 0.22, 0x1c2738); frame(0.7, 0.04, 0xa88a55);
+    frame(0.16, 0.03, 0xc9bb93); frame(0.25, 0.16, 0x1d3527); frame(0.47, 0.03, 0xc9bb93);                 // cream lines, deep green band
     B.build(u);
   }
 
@@ -364,7 +365,7 @@ export function build(ctx) {
     B.build(u);
   }
 
-  // ---- side tables with lamps (lamp top centre = table centre, z ~3.4 ft — lighting.js hangs its light there)
+  // ---- side tables, each with a plant (owner: plants instead of the table lamps)
   LG.sideTables.forEach((def, i) => {
     const [x0, y0, x1, y1] = def.rect, h = def.h, r = Math.min(x1 - x0, y1 - y0) / 2 - 0.05;
     const u = mk('sideTable' + (i + 1), (x0 + x1) / 2, (y0 + y1) / 2, 'S');
@@ -381,14 +382,49 @@ export function build(ctx) {
     B.ring(br, rr - 0.015, 0.02, 0, shY, 0, 5, 32);
     B.cyl(M.walnut, rr - 0.03, 0.05, 0, shY - 0.01, 0, 28);                                    // lower shelf
     book(B, 0.05, shY + 0.04, 0, 0.4 + i, 0.75, 0.55, 0.08, i ? 0x6e2a22 : 0x24444a);
-    // lamp: glazed ceramic gourd base, brass neck + finial, linen drum shade with a bulb inside
-    B.lathe(PROPS, [[0, 0], [0.2, 0], [0.22, 0.03], [0.2, 0.07], [0.27, 0.2], [0.3, 0.36], [0.25, 0.54], [0.13, 0.68], [0.085, 0.76], [0.085, 0.8], [0, 0.8]], 20, T(0, h, 0), i ? 0x7a2f22 : 0x24443f);
-    B.cyl(br, 0.1, 0.03, 0, h + 0.8, 0, 14); B.cyl(br, 0.028, 0.34, 0, h + 0.83, 0, 8);
-    B.cyl(br, 0.008, 0.44, 0, h + 1.17, 0, 5); B.add(br, new THREE.SphereGeometry(0.03, 8, 6), T(0, h + 1.64, 0));
-    for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3; B.rod(br, 0, h + 1.6, 0, Math.cos(a) * 0.4, h + 1.585, Math.sin(a) * 0.4, 0.006, 0.006, 4); }
-    B.add(SHADE, new THREE.CylinderGeometry(0.41, 0.56, 0.72, 28, 1, true), T(0, h + 1.24, 0));           // shade: z 2.68..3.4
-    B.add(M.bulb, new THREE.SphereGeometry(0.085, 12, 8), T(0, h + 1.22, 0));
+    // owner: plants in place of the lamps. A tall snake plant on the table by the window, a low bushy one on the other.
+    const tall = (y0 + y1) / 2 < LG.coffee.rect[1], rnd = C.rng(4410 + i), pr = tall ? 0.42 : 0.4, ph = tall ? 0.7 : 0.5;
+    B.lathe(M.cement, [[0, 0], [pr * 0.8, 0], [pr * 0.84, 0.03], [pr, ph - 0.05], [pr, ph], [pr - 0.06, ph], [pr - 0.08, ph - 0.08], [0, ph - 0.08]], 24, T(0, h, 0));
+    B.cyl(PROPS, pr - 0.08, 0.03, 0, h + ph - 0.1, 0, 16, pr - 0.08, 0x2a1d14);                 // soil
     B.build(u);
+    const soilY = h + ph - 0.08;
+    if (tall) {                                                                                // snake plant: stiff upright blades, 2' to 3'-4"
+      const cols = 2, rows = 7, v = [], ix = [];
+      for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+        const t = r / rows, sx = c / cols * 2 - 1, wd = 0.5 * (0.55 + 0.45 * Math.sin(PI * Math.min(1, t * 1.25))) * (1 - Math.pow(t, 6));
+        v.push(sx * wd, t, 0.16 * (1 - sx * sx) * wd + 0.05 * Math.sin(t * 4.2) * t);        // cupped, with a slow twist toward the tip
+      }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1; ix.push(a, d, b, b, d, e); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals();
+      const n = 24, blades = new THREE.InstancedMesh(g, M.leaf, n);
+      for (let k = 0; k < n; k++) {
+        const a = k * 2.4 + rnd(), rad = (k < 7 ? 0.07 : 0.1 + 0.14 * rnd()), len = (k < 7 ? 3.5 + 0.6 * rnd() : 2.3 + 1.1 * rnd()), lean = (k < 7 ? 0.05 : 0.1 + 0.17 * rnd());
+        blades.setMatrixAt(k, T(Math.sin(a) * rad * FT, soilY * FT, Math.cos(a) * rad * FT, lean, a, 0, 0.36 * FT, len * FT, 0.36 * FT));
+      }
+      blades.castShadow = true; blades.receiveShadow = true; blades.frustumCulled = false; u.add(blades);
+    } else {                                                                                   // low bushy plant: arching stems with paired oval leaves
+      const cols = 2, rows = 5, v = [], ix = [];
+      for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+        const t = r / rows, sx = c / cols * 2 - 1, wd = 0.42 * Math.pow(Math.sin(PI * Math.pow(t, 0.8)), 0.7) + 0.008;
+        v.push(sx * wd, 0.1 * sx * sx - 0.12 * t * t, t);
+      }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1; ix.push(a, d, b, b, d, e); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals();
+      const stems = 11, per = 6, leaves = new THREE.InstancedMesh(g, M.leaf, stems * per), SB = new Batch();
+      let q = 0;
+      for (let k = 0; k < stems; k++) {
+        const a = k * 2.4 + rnd(), ca = Math.sin(a), sa = Math.cos(a), out = k < 3 ? 0.25 : 0.55 + 0.45 * rnd(), top = k < 3 ? 1.7 + 0.3 * rnd() : 0.9 + 0.7 * rnd();
+        const pts = [[ca * 0.08, soilY, sa * 0.08], [ca * out * 0.45, soilY + top * 0.65, sa * out * 0.45], [ca * out, soilY + top, sa * out]];
+        SB.tube(PROPS, pts, 8, 0.018, 5, null, 0x3f6a34);
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+        for (let m = 0; m < per; m++, q++) {
+          const t = 0.35 + 0.65 * m / (per - 1), pt = curve.getPoint(t), side = m % 2 ? 1 : -1, tip = m === per - 1;
+          leaves.setMatrixAt(q, T(pt.x * FT, pt.y * FT, pt.z * FT, -(tip ? 0.5 : 0.15 + 0.3 * rnd()), a + (tip ? 0 : side * 1.15) + (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.4, (0.5 + 0.22 * rnd()) * FT));
+        }
+      }
+      SB.build(u);
+      leaves.castShadow = true; leaves.receiveShadow = true; leaves.frustumCulled = false; u.add(leaves);
+    }
   });
 
   // ================================================================== 6. PLANT (fiddle-leaf fig)

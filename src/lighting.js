@@ -274,11 +274,11 @@ export function build(ctx) {
   ]);
   const tlX = sofa[0] - 0.45, tl0 = sofa[1] - 0.3, tl1 = sofa[3] + 0.5, tlt = y => (y - tl0) / (tl1 - tl0);   // lounge run over the sofa front
   trackRun('trackLounge', [tlX, tl0], [tlX, tl1], [
-    { t: tlt(sofa[1] + 0.5), aim: [W, sofa[1] + 1.4, 5.8] },
+    { t: tlt(sofa[1] + 0.5), aim: [...mid(LG.sideTables[0].rect), LG.sideTables[0].h + 1.6] },   // on the tall plant by the window
     { t: tlt(cfY - 1.2), aim: [cfX, cfY - 0.8, LG.coffee.h] },
     { t: tlt(cfY + 0.2), aim: [W, cfY, 5.8] },
     { t: tlt(cfY + 1.6), aim: [cfX, cfY + 1.2, LG.coffee.h] },
-    { t: tlt(sofa[3] - 0.3), aim: [W, sofa[3] - 1.2, 5.8] },
+    { t: tlt(sofa[3] - 0.3), aim: [...mid(LG.sideTables[1].rect), LG.sideTables[1].h + 1.0] },   // on the plant at the north end of the sofa
   ]);
   const tt = L.TWOTOPS.map(t => [...mid(t.rect), t.h]), nkY = BAR.y1 + 3.0, nk0 = [tt[0][0] - 1.8, nkY], nk1 = [tt[1][0] + 0.9, nkY];
   const nkt = x => (x - nk0[0]) / (nk1[0] - nk0[0]), ttm = [(tt[0][0] + tt[1][0]) / 2, (tt[0][1] + tt[1][1]) / 2, tt[0][2]];
@@ -364,6 +364,7 @@ export function build(ctx) {
     BQ.tables.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h, e: 0.9, sx: 0.95, sy: 1.8 }));
     L.TWOTOPS.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h, e: 0.9, sx: 1.2, sy: 1.2 }));
     pools.push({ x: cfX, y: cfY, z: LG.coffee.h, e: 0.8, sx: 1.4, sy: 2.2 });
+    LG.sideTables.forEach(t => pools.push({ x: mid(t.rect)[0], y: mid(t.rect)[1], z: t.h + 1.2, e: 1.3, sx: 1.0, sy: 1.0 }));   // the two lounge plants (they replaced the table lamps)
     const E_FLOOR = 0.9, E_WALL = 0.5, E_BOTTLE = 0.8;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -407,7 +408,7 @@ export function build(ctx) {
   // --- banquette sconces, neon, lounge lamps (lights sit a little off the wall / above the shade so they glow
   //     softly instead of burning a hot spot into the nearest surface)
   const sconce = scY.map(y => PL(W - 1.4, y, sconceZ + 0.2, 3.6));
-  const lamp = LG.sideTables.map(t => PL(...mid(t.rect), t.h + 2.6, 6));
+  const lamp = [];                                    // owner: the lounge table lamps are gone (plants stand there now)
 
   // --- back of house
   //     (room lights sit a hair ABOVE the 9' lid: unshadowed, they light the room from the fixture's position

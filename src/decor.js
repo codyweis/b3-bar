@@ -76,6 +76,19 @@ export function build(ctx) {
       }
       c.globalAlpha = 1;
     },
+    (c, r, S) => {                                                   // moon over green hills (hangs over the couch, picks up the rug)
+      wash(c, r, S, '#d9cfb4', 0.05);
+      sun(c, S * 0.62, S * 0.34, S * 0.2, OCHRE); sun(c, S * 0.62, S * 0.34, S * 0.12, CREAM);
+      const hills = [[0.5, SAGE], [0.62, '#5d7a58'], [0.74, GREEN], [0.87, '#16261d']];
+      for (const [y0, col] of hills) {
+        c.fillStyle = col; c.globalAlpha = 0.96; c.beginPath(); c.moveTo(0, S); const ph = r() * 6, k = 1.5 + r() * 2;
+        for (let x = 0; x <= S; x += S / 32) c.lineTo(x, S * (y0 + 0.07 * Math.sin(x / S * k * PI + ph) + 0.015 * Math.sin(x / S * 9 + ph)));
+        c.lineTo(S, S); c.fill();
+      }
+      c.globalAlpha = 0.5; c.strokeStyle = CREAM; c.lineWidth = S * 0.004;
+      for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(S * 0.62, S * 0.34, S * (0.24 + k * 0.035), PI * 1.05, PI * 1.95); c.stroke(); }
+      c.globalAlpha = 1;
+    },
   ];
   function wash(c, r, S, col, grain) {                                // ground colour + canvas tooth
     c.globalAlpha = 1; c.fillStyle = col; c.fillRect(0, 0, S, S);
@@ -88,7 +101,7 @@ export function build(ctx) {
   const maxAniso = ctx.renderer ? Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()) : 1;
   (L.ART || []).forEach((a, i) => {
     const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
-    PAINTERS[i % PAINTERS.length](cv.getContext('2d'), C.rng(4100 + i * 37), S);
+    PAINTERS[(a.paint !== undefined ? a.paint : i) % PAINTERS.length](cv.getContext('2d'), C.rng(4100 + i * 37), S);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
     const paint = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88 }); paint.name = 'decorPainting' + (i + 1);
     const u = C.unit(a.id, 'decor', 'pop'); C.place(u, a.x, a.y, a.facing, a.z);

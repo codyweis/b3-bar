@@ -137,6 +137,7 @@ export const ART = [
   { id: 'art4', x: 17.667, y: 36.90, facing: 'W', z: 6.35, size: 50 / 12 },
   { id: 'art5', x: 0,      y: 5.4,   facing: 'E', z: 6.0,  size: 50 / 12 },   // west wall beside the entry high-top
   { id: 'art6', x: 3.0,    y: 33.03, facing: 'S', z: 5.9,  size: 50 / 12 },   // office wall, over the two-top north of the bar
+  { id: 'art7', x: 17.667, y: 5.92,  facing: 'W', z: 6.35, size: 50 / 12, paint: 6 },   // owner: above the couch
 ];
 
 // ---------------------------------------------------------------- back of house

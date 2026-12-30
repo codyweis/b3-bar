@@ -653,7 +653,7 @@ export function createMaterials(ctx = {}) {
                     O({ data: T.stipple.data }, 0.09, { depth: 0.00012, macro: [0.10, 5] })),                         // lounge sofa + loveseat
     fabricMustard:std(0xa87a1f, 0.95, 0, O(T.weave, 0.128, { depth: 0.0003, macro: [0.06, 5] })),                     // armchair, cushions
     fabricCharcoal:std(0x2b2b2e, 0.95, 0, O(T.weave, 0.128, { depth: 0.0003, macro: [0.06, 5], off: [0.5, 0.25] })),
-    rug:          std(0x6b2f25, 1.0, 0, O(T.weave, 0.32, { depth: 0.0012, macro: [0.14, 2.2], contrast: 1.3, jit: 0 })),
+    rug:          std(0x46624a, 1.0, 0, O(T.weave, 0.32, { depth: 0.0012, macro: [0.14, 2.2], contrast: 1.3, jit: 0 })),
     // --- glass / ceramics / misc
     glass:        new THREE.MeshPhysicalMaterial({ color: 0x0b1110, roughness: 0.03, metalness: 0, transmission: 0, transparent: true, opacity: 0.12, depthWrite: false,
                     envMapIntensity: 2.6, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
