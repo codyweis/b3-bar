@@ -126,7 +126,7 @@ export function build(ctx) {
     if (!interior(x, y)) return y < 0 ? 'ext' : 'facade';
     const room = L.ROOMS.find(r => x >= r.rect[0] && x <= r.rect[2] && y >= r.rect[1] && y <= r.rect[3]);
     const f = room ? room.finish : 'foh';
-    return f === 'foh' && wall.base === 'east' ? 'brick' : f;               // exposed brick on the whole FOH east wall
+    return f;                                                               // owner: the east wall is clay plaster too (no exposed brick)
   };
   const uniq = a => a.sort((p, q) => p - q).filter((v, i, s) => i === 0 || v - s[i - 1] > 1e-4);
   const XS = uniq([...walls.flatMap(w => [w.rect[0], w.rect[2]]), ...L.ROOMS.flatMap(r => [r.rect[0], r.rect[2]])]);
@@ -163,7 +163,7 @@ export function build(ctx) {
   };
 
   const BASE = 5 / 12, WAINSCOT = 3.5, TILE_H = 5.0;
-  const PROUD = { foh: 0.05, brick: 0.04, boh: 0.03, wc: 0.045, ext: 0.03, facade: 0.03 };   // skin thickness at wainscot height
+  const PROUD = { foh: 0.03, brick: 0.04, boh: 0.03, wc: 0.045, ext: 0.03, facade: 0.03 };   // skin thickness at wainscot height
   const PD = 0.12;            // how far frames stand proud of the wall core
   const FRW = 0.25;           // door casing width (3")
   const FRG = 0.06;           // wall is cut back this much behind a door frame (so nothing is coplanar with the jamb)
@@ -173,15 +173,8 @@ export function build(ctx) {
     const Lr = (mat, z0, z1, proud, bucket = B) => {
       for (const [sa, sb, za, zb] of pieces(a - (ea ? proud : 0), b + (eb ? proud : 0), z0, z1, cuts)) skinBox(bucket, mat, face, sa, sb, za, zb, 0, proud);
     };
-    if (f === 'foh') {
-      Lr(M.wallPanel, 0, WAINSCOT, 0.05); Lr(M.wallGreen, WAINSCOT, CEIL, 0.03); Lr(M.trim, 0, BASE, 0.08);
-      Lr(M.walnutDark, WAINSCOT, WAINSCOT + 0.1, 0.10, capB);                 // cap rail
-      Lr(M.brass, WAINSCOT - 0.08, WAINSCOT - 0.045, 0.065, capB);            // brass inlay line under the cap
-      if (b - a > 1.5) for (const [sa, sb, za, zb] of pieces(a, b, BASE, WAINSCOT - 0.1, cuts)) {   // battens on full-height panels
-        if (za > BASE + 0.01 || zb < WAINSCOT - 0.11 || sb - sa < 1.2) continue;
-        const n = Math.max(1, Math.round((sb - sa) / 2.0)), step = (sb - sa) / n;
-        for (let i = 0; i < n; i++) { const c = sa + (i + 0.5) * step; skinBox(B, M.wallPanel, face, c - 0.06, c + 0.06, za, zb, 0, 0.07); }
-      }
+    if (f === 'foh') {                                                       // owner: Roman-clay plaster full height, no wood wainscot
+      Lr(M.wallGreen, 0, CEIL, 0.03); Lr(M.trim, 0, BASE, 0.06);
     } else if (f === 'brick') {
       Lr(M.wallBrick, 0, CEIL, 0.04); Lr(M.trim, 0, BASE, 0.07);
     } else if (f === 'boh') {
@@ -267,7 +260,7 @@ export function build(ctx) {
           ea = Math.abs(sg.a - f.s0) < 1e-6 && free(pt(f, sg.a - 0.05, -0.05)) && free(pt(f, sg.a - 0.05, 0.05));
           eb = Math.abs(sg.b - f.s1) < 1e-6 && free(pt(f, sg.b + 0.05, -0.05)) && free(pt(f, sg.b + 0.05, 0.05));
           for (const [on, c, dir] of [[ea, sg.a, -1], [eb, sg.b, 1]]) {         // brass corner guards on interior corners
-            if (!on || sg.f === 'ext' || sg.f === 'facade') continue;
+            if (!on || sg.f === 'ext' || sg.f === 'facade' || sg.f === 'foh') continue;   // plaster corners stay bare
             const q = pt(f, c + dir * 0.05, -0.3), fl = finishAt(q[0], q[1], w);
             if (fl === 'ext' || fl === 'facade') continue;
             const pe = PROUD[sg.f], pl = PROUD[fl], t = 0.012, leg = 0.14, zb = BASE + 0.01, zt = WAINSCOT - 0.1;
@@ -282,8 +275,8 @@ export function build(ctx) {
     B.flush(u, (x0 + x1) / 2, (y0 + y1) / 2, 0, true, true); root.add(u);
   };
   walls.forEach(buildWall);
-  addUnit('wainscotCap', 'fixture', 'rise', capB, RW / 2, 20, 0, false, true);
-  addUnit('cornerGuards', 'fixture', 'rise', guardB, 9.5, 45, 0, false, true);
+  if (capB.m.size) addUnit('wainscotCap', 'fixture', 'rise', capB, RW / 2, 20, 0, false, true);
+  if (guardB.m.size) addUnit('cornerGuards', 'fixture', 'rise', guardB, 9.5, 45, 0, false, true);
 
   // ================================================================== thresholds, transition strips, entry mat, access panels
   {
@@ -309,12 +302,8 @@ export function build(ctx) {
       addUnit('entryMat', 'fixture', 'rise', m, (xa + xb) / 2, (ya + yb) / 2, 0, false, true);
     }
 
-    // access panels: a stainless one low in the water-heater alcove, a black one high on the corridor wall
+    // access panel: a black one high on the corridor wall (the water heater moved into the existing restroom)
     const a = new Bucket();
-    const sn = L.WALLS.find(w => w.id === 'storN');
-    if (sn) { const y = sn.rect[3], xb = sn.rect[2] - 0.75, xa = xb - 1.5;
-      a.box(M.steel, xa - 0.07, y, xb + 0.07, y + 0.045, 0.93, 2.57); a.box(M.steel, xa, y, xb, y + 0.06, 1.0, 2.5);
-      a.box(M.blackMetal, xb - 0.2, y, xb - 0.1, y + 0.075, 1.7, 1.8); }
     const cw = L.WALLS.find(w => w.id === 'corridorW');
     if (cw) { const od = cw.openings.find(o => o.id === 'office'), ad = cw.openings.find(o => o.id === 'ada');
       if (od && ad) { const ym = (od.to + ad.from) / 2, x = cw.rect[2];
@@ -349,7 +338,15 @@ export function build(ctx) {
       lb(M.blackMetal, xa + st, xb - st, yb - st, yb, na, nb); lb(M.blackMetal, xa + st, xb - st, ya, ya + bot, na, nb);
       lb(M.glassTint, xa + st, xb - st, ya + bot, yb - st, (na + nb) / 2 - 0.012, (na + nb) / 2 + 0.012);
       const xp = xb - st / 2;
-      for (const [face, dir] of [[na, -1], [nb, 1]]) {                           // vertical brass pull bar, both sides
+      if (def.exit) {                                                            // glass exit leaf: panic bar on the push (interior) face
+        const f = nb;
+        lb(M.steel, xa + 0.12, xb - 0.12, 3.2, 3.42, f, f + 0.05);               // rail
+        lb(M.steel, xa + 0.3, xb - 0.6, 3.23, 3.39, f + 0.05, f + 0.14);         // push pad
+        lb(M.steel, xb - 0.5, xb - 0.14, 3.1, 3.52, f, f + 0.11);                // latch head
+        lb(M.blackMetal, xa + st, xb - st, 3.24, 3.38, na, nb);                  // mid rail behind the bar
+        if (def.id === 'rearL') lb(M.blackMetal, xb - 0.06, xb + 0.05, ya, yb, na - 0.02, na - 0.005);   // astragal over the meeting stiles
+      }
+      for (const [face, dir] of (def.exit ? [[na, -1]] : [[na, -1], [nb, 1]])) {  // vertical brass pull bar (outside only on exit leaves)
         const n = face + dir * 0.17;
         lc(M.brass, 0.042, 2.7, 'y', xp, 3.85, n, 12);
         for (const y of [2.9, 4.8]) { lc(M.brass, 0.026, 0.17, 'n', xp, y, face + dir * 0.085, 8); lc(M.brass, 0.05, 0.02, 'n', xp, y, face + dir * 0.01, 10); }

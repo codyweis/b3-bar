@@ -168,7 +168,7 @@ export function build(ctx) {
     const nSeg = cuts.length - 1;
     for (let i = 0; i < nSeg; i++) {
       const len = cuts[i + 1] - cuts[i], u = mk('banquette' + (i + 1), (x0 + x1) / 2, (cuts[i] + cuts[i + 1]) / 2, bq.facing);
-      const B = new Batch(), W = M.walnut, G_ = M.leatherGreen;
+      const B = new Batch(), W = M.cement, G_ = M.leatherGreen;      // owner: less wood - cast cement plinth and cap shelf
       // local +X runs SOUTH for a west-facing piece: the south end panel is at +len/2 on unit 0, the north one at -len/2 on the last
       const endS = i === 0, endN = i === nSeg - 1;
       const xa = -len / 2 + (endN ? ep : 0), xb = len / 2 - (endS ? ep : 0), w = xb - xa, xc = (xa + xb) / 2;
@@ -188,7 +188,7 @@ export function build(ctx) {
         B.add(G_, chanG, T(cx, chBot + hC / 2, chanZ, 0, 0, 0, pitch * 0.485, hC, chanD));
         B.add(G_, capG, T(cx, chBot + hC, chanZ, 0, 0, 0, pitch * 0.485, capH, chanD));
       }
-      // walnut cap shelf with a half-round nose + thin brass gallery rail
+      // cement cap shelf with a half-round nose + thin brass gallery rail
       B.box(W, len, 0.13, 0.4, 0, backH - 0.13, zB + 0.2);
       B.add(W, new THREE.CylinderGeometry(0.065, 0.065, len, 8), T(0, backH - 0.065, zB + 0.4, 0, 0, PI / 2));
       B.rod(M.brass, -len / 2, backH + 0.13, zB + 0.22, len / 2, backH + 0.13, zB + 0.22, 0.016, 0.016, 6);
@@ -394,16 +394,21 @@ export function build(ctx) {
   // ================================================================== 6. PLANT (fiddle-leaf fig)
   {
     const p = LG.plant, u = mk('plant', p.x, p.y, 'S', 'decor');
-    const B = new Batch(), rnd = C.rng(909), top = Math.min(p.h, 7.2);
-    B.lathe(M.terracotta, [[0, 0], [0.56, 0], [0.6, 0.04], [0.78, 1.36], [0.855, 1.38], [0.865, 1.56], [0.8, 1.58], [0.76, 1.56], [0.74, 1.44], [0, 1.44]], 28);
-    B.cyl(M.blackMetal, 0.8, 0.05, 0, 0, 0, 28, 0.84);                                         // black saucer
-    B.cyl(PROPS, 0.75, 0.06, 0, 1.39, 0, 20, 0.75, 0x2a1d14);                                  // soil
-    const stems = [
-      [[0.05, 1.4, 0], [0.12, 2.6, 0.08], [0, 3.9, 0.2], [0.15, 5.0, 0.12], [0.3, top - 1.05, 0.25]],
-      [[-0.2, 1.4, -0.1], [-0.4, 2.5, -0.3], [-0.55, 3.6, -0.42], [-0.5, 4.6, -0.6], [-0.62, top - 1.75, -0.7]],
-      [[0.15, 1.4, 0.25], [0.35, 2.3, 0.5], [0.6, 3.3, 0.55], [0.75, top - 2.7, 0.72]],
-    ];
-    stems.forEach(s => B.tube(PROPS, s, 16, 0.05, 6, null, 0x4a3626));
+    const B = new Batch(), rnd = C.rng(909), top = p.h, R = p.potR, H = p.potH, soil = H - 0.16;
+    B.lathe(M.cement, [[0, 0], [R * 0.84, 0], [R * 0.88, 0.05], [R, H - 0.12], [R, H], [R - 0.1, H], [R - 0.13, soil], [0, soil]], 36);   // owner: big cast cement planter
+    B.cyl(M.cementDark, R * 0.8, 0.04, 0, 0, 0, 28, R * 0.8);                                  // shadow-gap foot
+    B.cyl(PROPS, R - 0.13, 0.05, 0, soil - 0.02, 0, 24, R - 0.13, 0x2a1d14);                   // soil
+    // owner: a huge fiddle-leaf fig, three quarters of the way to the ceiling. Five trunks fan out of the planter;
+    // the spread is held back toward the wall behind it (local +X is east here? no: the unit faces S, so keep it symmetric
+    // but capped at `sp`).
+    const sp = Math.min(p.r * 0.5, 1.25), stems = [];
+    [[0.1, 0.0, 1.0], [2.2, 0.75, 0.86], [4.1, 0.85, 0.8], [5.4, 1.0, 0.7], [0.9, 1.0, 0.66]].forEach(([a, k, hk], n) => {
+      const cx = Math.cos(a), cz = Math.sin(a), ht = soil + (top - 0.75 - soil) * hk, pts = [];
+      for (let m = 0; m <= 4; m++) { const t = m / 4, w = sp * k * Math.pow(t, 0.8) + 0.07 * Math.sin(t * 5 + n);
+        pts.push([cx * (0.12 * k + w), soil + (ht - soil) * t, cz * (0.12 * k + w)]); }
+      stems.push(pts);
+    });
+    stems.forEach((s, n) => B.tube(PROPS, s, 16, n ? 0.055 : 0.075, 6, null, 0x4a3626));
     B.build(u);
     // leaf: obovate "fiddle" blade along +Z, folded along the midrib, drooping at the tip
     const cols = 4, rows = 9, lv = [], li = [];
@@ -413,15 +418,15 @@ export function build(ctx) {
     }
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1; li.push(a, d, b, b, d, e); }
     const leafG = new THREE.BufferGeometry(); leafG.setAttribute('position', new THREE.Float32BufferAttribute(lv, 3)); leafG.setIndex(li); leafG.computeVertexNormals();
-    const counts = [17, 15, 12], total = counts.reduce((a, b) => a + b, 0), leaves = new THREE.InstancedMesh(leafG, M.leaf, total);
+    const counts = [30, 26, 24, 22, 20], total = counts.reduce((a, b) => a + b, 0), leaves = new THREE.InstancedMesh(leafG, M.leaf, total);
     let k = 0;
     stems.forEach((s, j) => {
       const curve = new THREE.CatmullRomCurve3(s.map(q => new THREE.Vector3(q[0], q[1], q[2]))), H = s[s.length - 1][1];
-      const t0 = Math.max(0.3, (3.25 - 1.4) / (H - 1.4));
+      const t0 = Math.max(0.22, (soil + 1.3 - soil) / (H - soil));                          // bare trunk for the first 1.3' above the soil
       for (let i = 0; i < counts[j]; i++, k++) {
         const f = i / (counts[j] - 1), q = curve.getPoint(t0 + (1 - t0) * f), last = i >= counts[j] - 2;
         const yaw = i * 2.4 + j * 1.9 + (rnd() - 0.5) * 0.5, pitch = last ? 1.25 - rnd() * 0.2 : 0.22 + 0.75 * Math.pow(f, 1.4) + (rnd() - 0.5) * 0.2;
-        const size = (0.82 + 0.33 * rnd()) * (last ? 0.8 : 1) * FT;
+        const size = (1.0 + 0.45 * rnd()) * (last ? 0.8 : 1) * FT;
         leaves.setMatrixAt(k, T(q.x * FT, q.y * FT, q.z * FT, -pitch, yaw, (rnd() - 0.5) * 0.5, size));
       }
     });
@@ -435,17 +440,18 @@ export function build(ctx) {
     const B = new Batch(), rnd = C.rng(321);
     B.lathe(M.walnut, [[0, h - 0.17], [r - 0.07, h - 0.17], [r - 0.02, h - 0.155], [r, h - 0.12], [r, h - 0.03], [r - 0.015, h - 0.008], [r - 0.06, h], [0, h]], 48);
     B.cyl(M.brass, r + 0.014, 0.06, 0, h - 0.105, 0, 48);                                      // brass edge band
-    B.cyl(M.brass, 1.12, 0.035, 0, 0, 0, 36);                                                  // brass floor trim
-    B.lathe(M.blackMetal, [[1.1, 0.035], [1.1, 0.075], [0.95, 0.12], [0.42, 0.2], [0.23, 0.32], [0.17, 0.52], [0.17, h - 0.5], [0.22, h - 0.45], [0.17, h - 0.4],
-      [0.17, h - 0.26], [0.8, h - 0.2], [0.8, h - 0.17]], 28);
-    B.ring(M.brass, 0.82, 0.04, 0, 0.82, 0, 8, 36);                                            // brass foot ring
-    for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.4; B.rod(M.brass, Math.cos(a) * 0.15, 0.82, Math.sin(a) * 0.15, Math.cos(a) * 0.82, 0.82, Math.sin(a) * 0.82, 0.022, 0.022, 6); }
-    B.cyl(M.brass, 0.2, 0.07, 0, 0.785, 0, 16);
-    for (let k = 0; k < 7; k++) B.cyl(PROPS, 0.165, 0.014, 0.55 + (rnd() - 0.5) * 0.02, h + k * 0.014, -0.5 + (rnd() - 0.5) * 0.02, 16, 0.165, k === 6 ? 0x1f4a36 : (k % 2 ? 0xb89868 : 0xa98856));   // coaster stack
-    B.cyl(M.brass, 0.17, 0.018, -0.15, h, 0.2, 16);
-    votive(B, -0.15, h + 0.018, 0.2);
-    tent(B, -0.7, h, -0.55, 0.9, 0.46, 0.34, 0x7a2f22);                                        // "reserved" tent card
-    tent(B, 0.75, h, 0.55, -0.5, 0.3, 0.45);
+    const q = Math.min(1, ht.r / 2);                                                           // base and props scale with the top (owner: a small 30" high-top)
+    B.cyl(M.brass, 1.12 * q, 0.035, 0, 0, 0, 36);                                              // brass floor trim
+    B.lathe(M.blackMetal, [[1.1 * q, 0.035], [1.1 * q, 0.075], [0.95 * q, 0.12], [0.42 * q, 0.2], [0.2, 0.32], [0.15, 0.52], [0.15, h - 0.5], [0.2, h - 0.45], [0.15, h - 0.4],
+      [0.15, h - 0.26], [0.8 * q, h - 0.2], [0.8 * q, h - 0.17]], 28);
+    B.ring(M.brass, 0.82 * q, 0.035, 0, 0.82, 0, 8, 36);                                       // brass foot ring
+    for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.4; B.rod(M.brass, Math.cos(a) * 0.13, 0.82, Math.sin(a) * 0.13, Math.cos(a) * 0.82 * q, 0.82, Math.sin(a) * 0.82 * q, 0.02, 0.02, 6); }
+    B.cyl(M.brass, 0.18, 0.07, 0, 0.785, 0, 16);
+    for (let k = 0; k < 7; k++) B.cyl(PROPS, 0.165, 0.014, 0.55 * q + (rnd() - 0.5) * 0.02, h + k * 0.014, -0.5 * q + (rnd() - 0.5) * 0.02, 16, 0.165, k === 6 ? 0x1f4a36 : (k % 2 ? 0xb89868 : 0xa98856));   // coaster stack
+    B.cyl(M.brass, 0.17, 0.018, -0.15 * q, h, 0.2 * q, 16);
+    votive(B, -0.15 * q, h + 0.018, 0.2 * q);
+    tent(B, -0.62 * q, h, -0.5 * q, 0.9, 0.4, 0.3, 0x7a2f22);                                  // "reserved" tent card
+    if (q > 0.8) tent(B, 0.75, h, 0.55, -0.5, 0.3, 0.45);
     B.build(u);
   }
 

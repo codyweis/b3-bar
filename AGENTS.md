@@ -1,7 +1,7 @@
 # B3 Bar — build contract (read fully before writing code)
 
 We are building a walkable, browser-based 3D model of a real bar (unit "B3", 17'-8" x 58'-7") from its
-architect's plan. Plain ES modules + three.js r170 from a CDN import map. No build step, no npm, no external
+architect's permit plan (sheet A1.0; `src/layout.js` carries its numbers and equipment tags E1..E11). Plain ES modules + three.js r170 from a CDN import map. No build step, no npm, no external
 assets (no image/model/font files — everything procedural). One agent per file; an art director integrates.
 
 ## Files
@@ -54,11 +54,15 @@ export function build(ctx) { /* ctx = { THREE, L, C, M, doors, onUpdate(fn(dt,t)
 - No per-frame allocations in `ctx.onUpdate` callbacks. No `alert/confirm/prompt`, no network requests.
 - Anything interactive (doors) goes through `ctx.doors` — see shell assignment.
 
-## Design direction
-A moody neighbourhood cocktail bar at night. Flat, lightly washed green paint over dark walnut wainscot, exposed brick on the
-east wall behind the banquette, closed suspended ceiling at 10'-0" (black tile in a black-painted grid), polished cement floor,
-cast cement bar (front and top) with aged brass details, cognac leather stools, bottle-green channel-tufted banquette, small
-white-marble tables, a blue-velvet lounge by the front windows. Warm 2200–2700K light, pools not floods. The sign says **B3**.
+## Design direction (revised by the owner)
+A small neighbourhood WINE bar at night (stemware and wine bottles, no beer taps). Walls: tan Roman-clay plaster, full height,
+soft and matte with gentle trowel movement (`M.wallGreen` keeps its old key but is now this tan clay), black base trim, no wood
+wainscot. The east wall behind the banquette is the same clay plaster (no exposed brick any more). Closed suspended ceiling at 10'-0" (black tile in a black-painted
+grid). Polished cement floor. Cast cement bar (front and top, `M.cement` / `M.cementDark` / `M.barTop`) with aged brass details.
+LESS WOOD than before: no walnut cladding on the back bar (stainless undercounter equipment, cement counter, slim blackened-steel
+shelving); wood stays only on loose furniture (tables, chair frames) and doors. Cognac leather stools, bottle-green channel-tufted
+banquette, small white-marble tables, a blue-velvet lounge by the front windows, plants in cast cement planters, 50" x 50"
+paintings on the walls. No neon "B3" sign. The bar is closed at its south (entrance) end by a cement return (`BAR.returnS`); the only way behind it is round the north end. The ice machine (E8) and mop sink (E10) are in the OFFICE (`BOH.office.iceMaker`, `BOH.office.mopSink`), not in storage / the rear alcove. Warm 2200-2700K light, pools not floods.
 Detail matters: the goal is a model that feels built, not blocked out — bevels, reveals, legs, brackets, handles,
 props — while staying inside the budget.
 

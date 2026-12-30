@@ -51,7 +51,7 @@ export function startApp(ctx) {
 
   // ------------------------------------------------------------ units (for the build animation)
   const units = [];
-  for (const name of ['shell', 'bar', 'seating', 'boh', 'lighting']) {
+  for (const name of ['shell', 'bar', 'seating', 'boh', 'lighting', 'decor']) {
     const m = ctx.modules[name]; if (!m) continue;
     for (const u of m.group.children) {
       const box = new THREE.Box3().setFromObject(u); const c = box.getCenter(new THREE.Vector3());
@@ -111,7 +111,7 @@ export function startApp(ctx) {
 
   // ------------------------------------------------------------ HUD
   ui.innerHTML = `
-    <header class="title"><div class="mark">B3</div><div class="sub"><b>Built from the floor plan</b><span>17'-8" × 58'-7" · 20' bar · ${L.allSeats().length} seats</span></div></header>
+    <header class="title"><div class="mark">B3</div><div class="sub"><b>Built from the floor plan</b><span>17'-8" × 58'-7" · ${Math.round(L.BAR.y1 - L.BAR.y0)}' bar · ${L.allSeats().length} seats</span></div></header>
     <section class="start" id="start">
       <p class="lede">Your architect's drawing, turned into a bar you can walk through.</p>
       <div class="row"><button id="go" class="primary">Build it from the plan</button><button id="skip">Skip to the front door</button></div>
@@ -298,7 +298,7 @@ function makePlanTexture(renderer) {
     g.stroke();
   }
   g.fillStyle = '#1c1b19'; g.textBaseline = 'alphabetic';
-  for (const t of PLAN_TEXTS) { g.font = `${t.s === 'B3' || t.s === 'B2' ? 'bold ' : ''}${Math.max(9, t.h * S)}px "Century Gothic", Futura, Arial, sans-serif`; g.fillText(t.s, X(t.x), Y(t.y)); }
+  for (const t of PLAN_TEXTS) { g.font = `${t.s === 'B3' || t.s === 'B2' ? 'bold ' : ''}${Math.max(9, t.h * S)}px "Century Gothic", Futura, Arial, sans-serif`; if (t.rot && t.rot[1] > 0.5) { g.save(); g.translate(X(t.x), Y(t.y)); g.rotate(-Math.PI / 2); g.fillText(t.s, 0, 0); g.restore(); } else g.fillText(t.s, X(t.x), Y(t.y)); }
   g.strokeStyle = '#1c1b19'; g.lineWidth = 3; g.strokeRect(18, 18, w - 36, h - 36);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return tex;
 }

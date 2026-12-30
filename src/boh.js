@@ -1,5 +1,7 @@
-// Back of house: A.D.A. + unisex restrooms, office (incl. the relocated mop sink + ice maker), storage,
-// water-heater alcove, and the code / safety items (panel, extinguishers, exit signs, restroom plaques).
+// Back of house per the revised permit plan: A.D.A. restroom, the L-shaped existing unisex restroom (with the tank water
+// heater E11 in its SW corner), the office (which now also holds the undercounter ice machine E8 and the floor mop sink E10
+// — owner's decision, the permit plan draws them in storage / the rear alcove), storage (stainless shelving E9), the rear
+// alcove (loose items only), and the code / safety items (panel, extinguishers, exit signs, restroom plaques).
 // Every direct child of the returned group is one unit. Geometry inside a unit is merged per material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -20,7 +22,7 @@ export function build(ctx) {
   const COPPER = new THREE.MeshStandardMaterial({ color: 0xb4703c, roughness: 0.35, metalness: 1 }); COPPER.name = 'bohCopper';
   const P = M.porcelain, CH = M.chrome, ST = M.steel, BR = M.brass, BM = M.blackMetal;
   const WHITE = 0xe8e6e0, DARK = 0x1c1c1e, GREY = 0x8d9194, RED = 0xa8231c, YEL = 0xd6a419, BLUE = 0x2c4f73,
-    PAPER = 0xf3efe4, WOOD = 0xb9925a, BRASSY = 0xb08a3e, IRON = 0x202224;
+    PAPER = 0xf3efe4, WOOD = 0xb9925a, BRASSY = 0xb08a3e;
 
   function paintGeo(g, hex) {
     const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -149,8 +151,8 @@ export function build(ctx) {
   // d = stand-off (ft) along `facing`, so wall-mounted pieces sit on the shell's finish skin, not inside it
   const DIR = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] };
   const K = (name, stage, anim, x, y, facing, z = 0, d = 0) => kit(name, stage, anim, x + DIR[facing][0] * d, y + DIR[facing][1] * d, facing, z, false);
-  // finish-skin thicknesses used by shell.js (tile to 5', FOH wainscot to 3'-6", painted BOH walls)
-  const SK = { boh: 0.03, tile: 0.045, tileCap: 0.062, foh: 0.03, frame: 0.12 };
+  // finish-skin thicknesses used by shell.js (tile to 5', full-height FOH clay plaster, painted BOH walls)
+  const SK = { boh: 0.03, tile: 0.045, tileCap: 0.062, foh: 0.052, frame: 0.12 };
   const KP = (name, stage, anim, x, y, z = 0) => kit(name, stage, anim, x, y, 'S', z, true);
   const rect4 = (x0, y0, x1, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
 
@@ -314,142 +316,115 @@ export function build(ctx) {
     tpHolder('adaTP', x0 + 3.0, y1, 'S', 1.9);
     hook('adaHook', x1, y0 + 0.65, 'W', 4.0);
   }
-  // ---- 2. existing unisex restroom
+  // ---- 2. existing unisex restroom: L-shaped, lavatory on the east wall of the wide south end, toilet at the north end,
+  //         tank water heater E11 in the south-west corner
   {
-    const [x0, y0, x1, y1] = room('wc'), w = B.wc;
+    const [x0, y0, , y1] = room('wc'), al = room('wcAlcove'), w = B.wc, s = w.sink, wh = w.waterHeater;
     toilet('wcToilet', w.toilet, false);
-    sink('wcSink', w.sink, 2.75);
-    mirror('wcMirror', x0, w.sink.y, 'E', 4.7, 1.5, 2.3);
-    vanityLight('wcVanityLight', x0, w.sink.y, 'E', 6.25);
-    soap('wcSoap', x0, w.sink.y + 1.15, 'E', 3.7);
-    notice('wcNotice', x0, w.sink.y + 1.25, 'E', 4.6);
-    towelDisp('wcTowels', x1, y1 - 0.72, 'W', 4.3);                       // NE corner, clear of the door
-    bin('wcBin', x1 - 0.52, y1 - 0.62);
+    sink('wcSink', s, 2.75);
+    mirror('wcMirror', s.x, s.y, s.facing, 4.7, 1.5, 2.3);
+    vanityLight('wcVanityLight', s.x, s.y, s.facing, 6.25);
+    soap('wcSoap', s.x, s.y - 1.03, s.facing, 3.7);
+    notice('wcNotice', (al[0] + al[2]) / 2, y0, 'N', 4.6);
+    const tx = (wh.x + wh.r + s.x - 1.5) / 2;                               // south wall, between the heater and the lavatory
+    towelDisp('wcTowels', tx, y0, 'N', 4.3);
+    bin('wcBin', tx, y0 + 0.57);
     tpHolder('wcTP', x0 + 2.9, y1, 'S', 2.0);
-    hook('wcHook', x0 + 4.3, y0, 'N', 4.6);
+    hook('wcHook', x0, w.toilet.y - 2.6, 'E', 4.6);
+
+    // ---------------- E11: electric tank water heater (20" jacket in a 24" drain pan), strapped to the west wall
+    const wx = wh.x, wy = wh.y, R = wh.r, hh = wh.h, tr = R - 0.14;
+    const TOP = 9.0 + 0.04;                           // shell.js puts a 9' lid over the non-FOH rooms; risers stop just inside it
+    const F = PI * 0.75;                              // the front (labels, element covers) faces north-east, into the room
+    const at = (th, r, z) => [wx + Math.sin(th) * r, wy - Math.cos(th) * r, z];
+    const JK = 0x9aa1a5, CAP = 0x33373a, GALV = 0xa9adb0;
+    {
+      const k = KP('waterHeater', 'fixture', 'rise', wx, wy);
+      k.lathe(ST, [[0, 0], [R - 0.01, 0], [R - 0.01, 0.2], [R - 0.04, 0.2], [R - 0.04, 0.03], [0, 0.03]], [wx, wy, 0], 24);        // drain pan
+      for (let i = 0; i < 3; i++) k.vt(CAP, at(i * 2.094 + 0.5, 0.55, 0.03), 0.2, 0.07, 8);
+      k.lathe(JK, [[0, 0.22], [tr - 0.02, 0.22], [tr, 0.25], [tr, hh - 0.14], [tr - 0.03, hh - 0.08], [0, hh - 0.08]], [wx, wy, 0], 24);   // jacket
+      k.lathe(CAP, [[tr + 0.008, hh - 0.34], [tr + 0.008, hh - 0.1], [tr - 0.03, hh - 0.04], [0.25, hh - 0.01], [0, hh - 0.01]], [wx, wy, 0], 24);   // top pan
+      k.band(CAP, [wx, wy, 0.25], tr + 0.008, 0.32, 0, PI * 2, 24);                                                                // base ring
+      for (const z of [0.95, 3.15]) {                                                                                              // element / thermostat covers
+        k.obx(CAP, [0.52, 0.62, 0.06], [wx, wy, z], F, [0, 0, tr - 0.015]);
+        k.obx(WHITE, [0.3, 0.1, 0.006], [wx, wy, z + 0.42], F, [0, 0, tr + 0.017]);
+        for (const q of [-0.21, 0.21]) k.obx(GALV, [0.035, 0.035, 0.01], [wx, wy, z + 0.05], F, [q, 0, tr + 0.018]);
+      }
+      k.band(0xe2c21a, [wx, wy, 2.0], tr + 0.006, 0.78, F + 0.42, 0.5, 5); k.band(DARK, [wx, wy, 2.52], tr + 0.009, 0.16, F + 0.47, 0.4, 4);   // EnergyGuide
+      k.band(WHITE, [wx, wy, 1.95], tr + 0.006, 0.8, F - 0.95, 0.52, 5); k.band(DARK, [wx, wy, 2.56], tr + 0.009, 0.1, F - 0.9, 0.42, 4);       // rating plate
+      k.band(0x1f3a5a, [wx, wy, 4.2], tr + 0.006, 0.32, F - 0.4, 0.8, 6); k.band(WHITE, [wx, wy, 4.31], tr + 0.009, 0.09, F - 0.25, 0.5, 4);    // badge
+      for (const z of [1.68, 3.9]) {                                                                                               // seismic straps to the west wall
+        k.band(GALV, [wx, wy, z], tr + 0.012, 0.1, 0, PI * 2, 24);
+        for (const q of [-1, 1]) {
+          const yy = wy + q * (tr + 0.014), xw = x0 + SK.tile;
+          k.slab(GALV, [wx, yy, z + 0.05], [xw, yy, z + 0.05], 0.012, 0.1);
+          k.bx(GALV, xw - 0.005, yy - 0.09, z - 0.03, xw + 0.02, yy + 0.09, z + 0.13); k.ball(CAP, [xw + 0.02, yy, z + 0.05], 0.028, 6);
+        }
+      }
+      k.tube(BRASSY, at(F, tr - 0.02, 0.66), at(F, tr + 0.16, 0.66), 0.04, 8); k.tube(BRASSY, at(F, tr + 0.16, 0.66), at(F, tr + 0.2, 0.66), 0.055, 8);   // drain valve
+      k.vt(BRASSY, at(F, tr + 0.08, 0.66), 0.12, 0.02, 6); k.ball(RED, at(F, tr + 0.08, 0.8), 0.045, 6);
+      k.done();
+    }
+    {
+      const k = KP('whPipes', 'fixture', 'rise', wx, wy), c = [wx - 0.26, wy + 0.26], h = [wx + 0.26, wy - 0.26], th = PI * 0.92;
+      [c, h].forEach(([x, y], i) => {
+        k.vt(BRASSY, [x, y, hh - 0.04], 0.2, 0.055, 8);                                                                            // dielectric nipple
+        k.vt(BRASSY, [x, y, hh + 0.16], 0.07, 0.075, 6); k.vt(COPPER, [x, y, hh + 0.23], 0.9, 0.05, 8); k.vt(BRASSY, [x, y, hh + 1.13], 0.07, 0.075, 6);   // flex connector
+        k.vt(COPPER, [x, y, hh + 1.2], TOP - hh - 1.2, 0.035, 8);                                                                  // riser into the ceiling
+        k.band(i ? RED : BLUE, [x, y, 7.75], 0.04, 0.12, 0, PI * 2, 8);
+        k.vt(CH, [x, y, 8.975], 0.025, 0.1, 12);                                                                                   // escutcheon at the lid
+      });
+      k.ball(BRASSY, [c[0], c[1], 6.6], 0.08, 8); k.slab(BLUE, [c[0] + 0.02, c[1] + 0.09, 6.62], [c[0] + 0.34, c[1] + 0.09, 6.68], 0.06, 0.02);   // cold shut-off
+      k.pipe(COPPER, [[c[0], c[1], 7.15], [c[0], c[1] + 0.55, 7.15], [c[0], c[1] + 0.55, 7.36]], 0.03, 8);                         // expansion tank
+      k.lathe(0x5f7f96, [[0, 0], [0.22, 0.02], [0.3, 0.12], [0.3, 0.9], [0.22, 1.0], [0, 1.02]], [c[0], c[1] + 0.55, 7.34], 14);
+      k.tube(BRASSY, at(th, tr - 0.02, 4.45), at(th, tr + 0.1, 4.45), 0.06, 8);                                                    // T&P relief valve
+      k.vt(BRASSY, at(th, tr + 0.03, 4.45), 0.15, 0.035, 6); k.tube(GALV, at(th, tr - 0.02, 4.63), at(th, tr + 0.2, 4.6), 0.015, 5);
+      k.ball(BRASSY, at(th, tr + 0.08, 4.45), 0.045, 8); k.tube(COPPER, at(th, tr + 0.08, 4.45), at(th, tr + 0.08, 0.38), 0.03, 8);   // its drain line, ending over the pan
+      k.done(false);
+    }
+    {                                                   // fused disconnect on the south wall, EMT up, flexible whip to the heater
+      const yw = y0 + SK.boh, bx0 = wx + R + 0.04, jx = wx + 0.47, jy = wy - 0.47, k = KP('whDisconnect', 'fixture', 'rise', bx0 + 0.22, y0 + 0.15);
+      k.bx(GREY, bx0, y0, 5.4, bx0 + 0.45, yw + 0.28, 6.1, 0.012);
+      k.bx(0x9a9ea1, bx0 + 0.03, yw + 0.27, 5.44, bx0 + 0.42, yw + 0.3, 6.06);
+      k.bx(DARK, bx0 + 0.45, yw + 0.1, 5.8, bx0 + 0.5, yw + 0.17, 6.08, 0.01);                                                     // pull handle
+      k.bx(WHITE, bx0 + 0.1, yw + 0.3, 5.82, bx0 + 0.35, yw + 0.305, 5.95); k.bx(0xd9a514, bx0 + 0.1, yw + 0.3, 5.55, bx0 + 0.35, yw + 0.305, 5.7);
+      k.vt(ST, [bx0 + 0.22, yw + 0.12, 6.1], TOP - 6.1, 0.04, 8); k.vt(ST, [bx0 + 0.22, yw + 0.12, 6.1], 0.08, 0.06, 8);
+      k.bx(ST, bx0 + 0.13, y0, 7.6, bx0 + 0.31, yw + 0.17, 7.66);
+      k.bx(CAP, jx - 0.1, jy - 0.1, hh - 0.03, jx + 0.1, jy + 0.1, hh + 0.09, 0.01);                                               // junction cover on the tank top
+      k.vt(GALV, [bx0 + 0.12, yw + 0.14, 5.32], 0.08, 0.05, 6); k.vt(GALV, [jx, jy, hh + 0.09], 0.07, 0.05, 6);
+      k.hose(0x7d8184, [[bx0 + 0.12, yw + 0.14, 5.34], [bx0 + 0.08, yw + 0.2, 5.1], [bx0 - 0.16, yw + 0.5, 5.2], [jx + 0.1, jy - 0.1, 5.4], [jx, jy, hh + 0.14]], 0.035, 20, 6);
+      k.done(false);
+    }
+  }
+
+  // 12-bottle wine carton (label on its west face at yaw 0) — used in the office and the storage room
+  const brand = [0x6b2f25, 0x24405a, 0x1f3a34, 0x222325, 0x8a6a2a];
+  function caseBox(k, x, y, z, yaw = (rnd() - 0.5) * 0.08) {
+    k.obx(M.cardboard, [1.15, 1.02, 0.9], [x, y, z], yaw);
+    k.obx(0xbfa77a, [1.15, 0.006, 0.17], [x, y, z + 1.02], yaw);
+    k.obx(PAPER, [0.01, 0.42, 0.5], [x, y, z + 0.3], yaw, [-0.578, 0, 0]);
+    k.obx(brand[(rnd() * brand.length) | 0], [0.012, 0.13, 0.4], [x, y, z + 0.5], yaw, [-0.581, 0, 0]);
   }
 
   // =====================================================================================================
-  // 3. OFFICE (plan mode unless noted)
+  // 3. OFFICE (plan mode unless noted).  The door swings in over x 3.2..6.2, y 38..41 — nothing stands there.
+  //    The owner moved the ice machine E8 (south-east corner) and the floor mop sink E10 (north-west corner) in here.
   // =====================================================================================================
   {
-    const of = room('office'), yS = of[1];                        // west face x = of[0], south face y = yS
-    // ---------------- mop sink
-    const [mx0, my0, mx1, my1] = B.office.mopSink.rect, mh = B.office.mopSink.h, mcx = (mx0 + mx1) / 2, mcy = (my0 + my1) / 2, T = M.terrazzo, t = 0.2, SP = SK.boh + 0.02;   // SP = splash-panel face
-    {
-      const k = KP('mopBasin', 'fixture', 'rise', mcx, mcy);
-      k.bx(T, mx0, my0, 0, mx0 + t, my1, mh, 0.03); k.bx(T, mx1 - t, my0, 0, mx1, my1, mh, 0.03);
-      k.bx(T, mx0 + t - 0.03, my0, 0, mx1 - t + 0.03, my0 + t, mh, 0.03); k.bx(T, mx0 + t - 0.03, my1 - t, 0, mx1 - t + 0.03, my1, mh, 0.03);
-      k.bx(T, mx0 + t - 0.03, my0 + t - 0.03, 0, mx1 - t + 0.03, my1 - t + 0.03, 0.22);
-      k.bx(ST, mx0, my1 - t - 0.01, mh, mx1 + 0.012, my1 + 0.012, mh + 0.015);                 // stainless rim guards (front + side)
-      k.bx(ST, mx0, my1, mh - 0.12, mx1 + 0.012, my1 + 0.012, mh + 0.015);
-      k.bx(ST, mx1 - t - 0.01, my0, mh, mx1 + 0.012, my1 + 0.012, mh + 0.015);
-      k.bx(ST, mx1, my0, mh - 0.12, mx1 + 0.012, my1 + 0.012, mh + 0.015);
-      k.vt(ST, [mcx, mcy, 0.22], 0.015, 0.17, 16); k.vt(ST, [mcx, mcy, 0.235], 0.055, 0.12, 12, 0.05);   // drain + dome strainer
+    const of = room('office'), yS = of[1], O = B.office;         // west face x = of[0], south face y = yS
+    const xw = of[0] + SK.boh, xe = of[2] - SK.boh, ysw = yS + SK.boh, yn = of[3] - SK.boh;    // finished wall faces
+    const [dx0, dy0, dx1, dy1] = O.desk.rect, dh = O.desk.h;
+    if (dy0 - yS > 1.1) {                               // a delivery waiting to be checked in: wine cartons in the dead corner south of the desk
+      const x = dx1 - 0.7, y = ysw + 0.52, k = KP('officeCases', 'decor', 'rise', x, y);
+      caseBox(k, x, y, 0, PI + 0.03); caseBox(k, x - 0.02, y + 0.01, 1.02, PI - 0.05); caseBox(k, x + 0.01, y, 2.04, PI + 0.06);
       k.done();
-    }
-    {
-      const k = KP('mopSplash', 'fixture', 'rise', mx0 + 0.3, my0 + 0.3);
-      k.bx(ST, mx0, my0, mh, mx0 + SP, my1 + 0.2, 4.6); k.bx(ST, mx0, my0, mh, mx1 + 0.15, my0 + SP, 4.6);
-      k.bx(ST, mx0, my0, 4.6, mx0 + SP + 0.015, my1 + 0.2, 4.64); k.bx(ST, mx0, my0, 4.6, mx1 + 0.15, my0 + SP + 0.015, 4.64);
-      k.done(false);
-    }
-    {
-      const yw = my0 + SP, z = 3.0, k = KP('mopFaucet', 'fixture', 'pop', mcx, my0, z);
-      for (const s of [-1, 1]) {
-        k.tube(CH, [mcx + s * 0.33, yw, z], [mcx + s * 0.33, yw + 0.03, z], 0.09, 12);
-        k.tube(CH, [mcx + s * 0.33, yw + 0.03, z], [mcx + s * 0.33, yw + 0.2, z], 0.045, 8);
-        k.tube(CH, [mcx + s * 0.42, yw + 0.2, z], [mcx + s * 0.42, yw + 0.36, z], 0.035, 8);   // valve stems
-        k.tube(CH, [mcx + s * 0.42, yw + 0.36, z - 0.13], [mcx + s * 0.42, yw + 0.36, z + 0.13], 0.022, 6);
-      }
-      k.tube(CH, [mcx - 0.46, yw + 0.2, z], [mcx + 0.46, yw + 0.2, z], 0.055, 10);
-      k.pipe(CH, [[mcx, yw + 0.2, z], [mcx, yw + 0.45, z + 0.12], [mcx, yw + 0.78, z + 0.05], [mcx, yw + 0.82, z - 0.18]], 0.045, 10);
-      k.vt(CH, [mcx, yw + 0.45, z + 0.12], 0.2, 0.065, 10);                                    // vacuum breaker
-      k.tube(CH, [mcx, yw + 0.6, z + 0.1], [mcx, yw + 0.03, z + 0.75], 0.018, 6);              // wall brace
-      k.tube(CH, [mcx, yw, z + 0.75], [mcx, yw + 0.03, z + 0.75], 0.06, 10);
-      k.vt(CH, [mcx, yw + 0.7, z - 0.16], 0.2, 0.014, 6);                                      // pail hook
-      k.hose(M.rubber, [[mcx, yw + 0.82, z - 0.14], [mcx, yw + 0.84, 2.0], [mcx - 0.05, yw + 0.9, 1.1], [mcx - 0.2, yw + 1.05, 0.45], [mcx - 0.45, yw + 1.3, 0.3]], 0.04);
-      k.done(false);
-    }
-    {                                                   // wall rack over the basin: broom + dust pan
-      const wx = mx0 + SP, k = KP('broomRack', 'decor', 'pop', mx0, mcy, 5.3), yb = my0 + 0.56, yd = mcy + 0.45;
-      k.bx(GREY, mx0, my0 + 0.3, 5.22, wx + 0.05, my1 - 0.1, 5.38);
-      for (const y of [yb, yd, my1 - 0.3]) k.bx(DARK, wx + 0.05, y - 0.09, 5.2, wx + 0.17, y + 0.09, 5.4, 0.02);
-      k.tube(WOOD, [wx + 0.11, yb, 5.8], [wx + 0.11, yb, 1.95], 0.04, 8); k.ball(WOOD, [wx + 0.11, yb, 5.8], 0.042, 8);
-      k.bx(BLUE, wx + 0.03, yb - 0.5, 1.8, wx + 0.2, yb + 0.5, 1.98, 0.02);
-      k.bx(0xa8894a, wx + 0.045, yb - 0.48, 1.3, wx + 0.185, yb + 0.48, 1.8);
-      k.tube(DARK, [wx + 0.11, yd, 5.5], [wx + 0.11, yd, 4.4], 0.035, 8);
-      k.bx(DARK, wx + 0.03, yd - 0.4, 3.6, wx + 0.11, yd + 0.4, 4.4, 0.02);
-      k.bx(0x34383c, wx + 0.03, yd - 0.42, 3.55, wx + 0.16, yd + 0.42, 3.62);
-      k.done(false);
-    }
-    {                                                   // yellow bucket + wringer + mop, parked between basin and desk
-      const y0 = my1 + 0.16, y1 = B.office.desk.rect[1] - 0.1, yc = (y0 + y1) / 2, k = KP('mopBucket', 'decor', 'rise', 1.15, yc);
-      k.loft(YEL, rect4(0.5, y0 + 0.07, 1.85, y1 - 0.08, 0.22), rect4(0.4, y0, 1.92, y1, 1.4));
-      k.bx(0x39454a, 0.46, y0 + 0.06, 1.36, 1.86, y1 - 0.06, 1.405);
-      k.bx(0xc9960f, 1.3, y0 + 0.02, 1.4, 1.92, y1 - 0.02, 1.95, 0.03);
-      k.bx(0x2a2a2a, 1.36, y0 + 0.08, 1.9, 1.86, y1 - 0.08, 1.955);
-      k.tube(0x2a2a2a, [1.62, y1 - 0.02, 1.7], [1.8, y1 + 0.01, 3.0], 0.035, 8); k.tube(RED, [1.8, y1 + 0.01, 3.0], [1.84, y1 + 0.02, 3.3], 0.045, 8);
-      for (const x of [0.62, 1.74]) for (const y of [y0 + 0.17, y1 - 0.17]) { k.ball(DARK, [x, y, 0.1], 0.1, 8); k.vt(DARK, [x, y, 0.1], 0.13, 0.03, 6); }
-      k.bx(0xd8d2c0, 1.38, y0 + 0.15, 1.75, 1.84, y1 - 0.15, 2.15, 0.1);                       // mop head in the wringer
-      k.bx(BLUE, 1.45, yc - 0.22, 2.1, 1.75, yc + 0.22, 2.2);
-      k.tube(WOOD, [1.6, yc, 2.0], [mx0 + 0.09, yc - 0.17, 5.95], 0.04, 8);                    // handle leaning on the west wall
-      k.done();
-    }
-    // ---------------- ice maker (front faces north)
-    const im = B.office.iceMaker, ix0 = im.rect[0] + 0.02, ix1 = im.rect[2] - 0.02, iyb = im.rect[1] + 0.26, iyf = im.rect[3] - 0.03, ixc = (ix0 + ix1) / 2;
-    {
-      const k = KP('iceMaker', 'fixture', 'rise', ixc, (im.rect[1] + im.rect[3]) / 2);
-      const legH = 0.5, binTop = im.h - 2.3, s0 = binTop - 1.0, set = 0.45, yh = iyf - set, top = im.h;
-      for (const x of [ix0 + 0.18, ix1 - 0.18]) for (const y of [iyb + 0.18, iyf - 0.18]) { k.vt(ST, [x, y, 0], 0.06, 0.1, 10, 0.07); k.vt(ST, [x, y, 0.06], legH - 0.04, 0.06, 10); }
-      k.bx(ST, ix0, iyb, legH, ix1, iyf, s0, 0.03);                                           // storage bin, lower
-      k.loft(ST, [[ix0, iyb, s0 - 0.03], [ix0, iyf, s0 - 0.03], [ix0, yh, binTop], [ix0, iyb, binTop]],
-        [[ix1, iyb, s0 - 0.03], [ix1, iyf, s0 - 0.03], [ix1, yh, binTop], [ix1, iyb, binTop]]);   // sloped front
-      const Ls = Math.hypot(set, binTop - s0), dy = -set / Ls, dz = (binTop - s0) / Ls, ny = dz, nz = -dy;   // slope dir + outward normal
-      const sp = (a, n) => [iyf + dy * a + ny * n, s0 + dz * a + nz * n];
-      const g0 = sp(0.05, 0.012), g1 = sp(Ls - 0.05, 0.012), d0 = sp(0.08, 0.035), d1 = sp(Ls - 0.08, 0.035), hd = sp(0.17, 0.13), hs = sp(0.17, 0.05), hg = sp(Ls - 0.07, 0.05);
-      k.slab(M.plastic, [ixc, g0[0], g0[1]], [ixc, g1[0], g1[1]], ix1 - ix0 - 0.14, 0.03);     // gasket shadow line
-      k.slab(ST, [ixc, d0[0], d0[1]], [ixc, d1[0], d1[1]], ix1 - ix0 - 0.22, 0.05, 0.02);      // hinged door
-      k.tube(ST, [ix0 + 0.35, hd[0], hd[1]], [ix1 - 0.35, hd[0], hd[1]], 0.03, 8);             // door pull
-      for (const x of [ix0 + 0.4, ix1 - 0.4]) k.tube(ST, [x, hs[0], hs[1]], [x, hd[0], hd[1]], 0.02, 6);
-      for (const x of [ix0 + 0.3, ix1 - 0.55]) k.tube(ST, [x, hg[0], hg[1]], [x + 0.25, hg[0], hg[1]], 0.035, 8);   // hinges
-      k.bx(BLUE, ixc - 0.4, iyf, 2.45, ixc + 0.4, iyf + 0.012, 2.65);                          // badge
-      k.bx(M.plastic, ix0 + 0.02, iyb + 0.02, binTop - 0.01, ix1 - 0.02, yh - 0.02, binTop + 0.03);   // seam under the head
-      k.bx(ST, ix0, iyb, binTop + 0.02, ix1, yh, top, 0.03);                                   // modular cube-ice head
-      k.bx(M.plastic, ix0 + 0.18, yh, binTop + 0.25, ix1 - 0.18, yh + 0.01, binTop + 1.45);    // louvre panel
-      for (let i = 0; i < 10; i++) { const z = binTop + 0.3 + i * 0.115; k.bx(ST, ix0 + 0.2, yh + 0.006, z, ix1 - 0.2, yh + 0.035, z + 0.055); }
-      k.bx(M.plastic, ix0 + 0.18, yh, top - 0.6, ix1 - 0.18, yh + 0.012, top - 0.18);          // control strip
-      k.bx(0xcfd3d6, ix0 + 0.3, yh + 0.012, top - 0.46, ix0 + 1.0, yh + 0.017, top - 0.32);
-      k.bx(M.exitGreen, ix1 - 0.5, yh + 0.012, top - 0.42, ix1 - 0.44, yh + 0.02, top - 0.36); // status LEDs (emissive)
-      k.bx(M.exitGreen, ix1 - 0.38, yh + 0.012, top - 0.42, ix1 - 0.32, yh + 0.02, top - 0.36);
-      k.bx(M.plastic, ix0 - 0.006, iyb + 0.3, binTop + 0.4, ix0, yh - 0.3, top - 0.5);         // side vent
-      for (let i = 0; i < 8; i++) { const z = binTop + 0.47 + i * 0.16; k.bx(ST, ix0 - 0.022, iyb + 0.33, z, ix0 - 0.004, yh - 0.33, z + 0.07); }
-      const hx = ix0 - 0.2, hy0 = iyf - 0.75, hy1 = iyf - 0.35;                                // scoop holder on the west side
-      k.bx(ST, hx, hy0, 3.2, ix0, hy1, 3.23); k.bx(ST, hx, hy0, 3.2, hx + 0.02, hy1, 3.65);
-      k.bx(ST, hx, hy0, 3.2, ix0, hy0 + 0.02, 3.65); k.bx(ST, hx, hy1 - 0.02, 3.2, ix0, hy1, 3.65);
-      k.bx(0x6fa3c7, hx + 0.03, hy0 + 0.04, 3.24, ix0 - 0.02, hy1 - 0.04, 3.7, 0.02);
-      k.tube(0x6fa3c7, [hx + 0.1, iyf - 0.55, 3.7], [hx + 0.1, iyf - 0.5, 4.05], 0.04, 8);
-      k.done();
-    }
-    {                                                   // water filter + supply into the head, drain to the mop basin
-      const fx = mx1 + 0.4, PVC = 0xe6e4dc, k = KP('iceLines', 'fixture', 'rise', fx, yS + 0.1);
-      k.tube(BRASSY, [fx, yS, 5.35], [fx, yS + 0.14, 5.35], 0.04, 8); k.ball(BRASSY, [fx, yS + 0.14, 5.35], 0.055, 8);
-      k.slab(RED, [fx - 0.03, yS + 0.19, 5.38], [fx + 0.24, yS + 0.19, 5.42], 0.05, 0.02);
-      k.tube(COPPER, [fx, yS + 0.14, 5.35], [fx, yS + 0.14, 5.0], 0.02, 6);
-      k.bx(BLUE, fx - 0.14, yS, 4.88, fx + 0.14, yS + 0.28, 5.02, 0.02);                       // filter head + bracket
-      k.vt(WHITE, [fx, yS + 0.14, 3.95], 0.93, 0.12, 14); k.band(BLUE, [fx, yS + 0.14, 4.3], 0.124, 0.3, 0, PI * 2, 14);
-      k.pipe(COPPER, [[fx + 0.12, yS + 0.14, 4.95], [fx + 0.19, yS + 0.14, 4.95], [fx + 0.19, yS + 0.14, 5.6], [fx + 0.19, yS + 0.55, 5.6], [ix0 + 0.01, yS + 0.55, 5.6]], 0.02, 6);
-      k.pipe(PVC, [[ix0 + 0.01, yS + 0.42, 1.3], [mx1 + 0.42, yS + 0.42, 1.3], [mx1 + 0.42, yS + 0.13, 1.3], [mx1 - 0.45, yS + 0.13, 1.25], [mx1 - 0.45, yS + 0.4, 1.25], [mx1 - 0.45, yS + 0.4, 1.08]], 0.055, 8);
-      k.bx(GREY, mx1 + 0.22, yS, 1.2, mx1 + 0.32, yS + 0.2, 1.36);                      // pipe clip
-      k.done(false);
     }
     // ---------------- desk + contents
-    const [dx0, dy0, dx1, dy1] = B.office.desk.rect, dh = B.office.desk.h;
     {
       const k = KP('desk', 'furniture', 'rise', (dx0 + dx1) / 2, (dy0 + dy1) / 2);
       k.bx(M.walnut, dx0 + 0.01, dy0, dh - 0.13, dx1, dy1, dh, 0.02);
       k.bx(M.walnut, dx0 + 0.01, dy0 + 0.2, dh - 0.4, dx0 + 0.07, dy1 - 0.2, dh - 0.13);       // wall cleat
-      for (const y of [dy0 + 0.1, dy0 + 2.95, dy1 - 0.1]) {
+      for (const y of [dy0 + 0.1, dy1 - 0.1]) {
         k.bx(BM, dx0, y - 0.035, dh - 1.35, dx0 + 0.07, y + 0.035, dh - 0.13);
         k.bx(BM, dx0, y - 0.035, dh - 0.2, dx1 - 0.25, y + 0.035, dh - 0.13);
         k.slab(BM, [dx0 + 0.05, y, dh - 1.3], [dx1 - 0.4, y, dh - 0.18], 0.07, 0.05);
@@ -484,11 +459,12 @@ export function build(ctx) {
       k.obx(PAPER, [0.72, 0.02, 0.93], [1.5, dy0 + 0.7, dh], 0.12);                            // loose paperwork
       k.obx(0xe9e4d6, [0.72, 0.012, 0.93], [1.46, dy0 + 0.78, dh + 0.02], -0.2);
       k.obx(0xd8c66a, [0.25, 0.008, 0.25], [1.5, dy0 + 0.62, dh + 0.032], 0.3);
-      k.vt(0x1f3a34, [0.38, dy0 + 2.95, dh], 0.32, 0.12, 12);                                  // mug of pens
-      for (let i = 0; i < 4; i++) k.tube([DARK, RED, BLUE, 0xe9e4d6][i], [0.36 + i * 0.02, dy0 + 2.93 + (i % 2) * 0.05, dh + 0.1], [0.3 + i * 0.05, dy0 + 2.9 + (i % 2) * 0.1, dh + 0.62], 0.014, 5);
-      k.obx(DARK, [0.34, 0.045, 0.55], [1.4, dy0 + 3.2, dh], -0.15);                           // calculator
-      k.obx(0x9a9da1, [0.26, 0.01, 0.3], [1.4, dy0 + 3.2, dh + 0.045], -0.15, [0, 0, 0.09]);
-      k.obx(0x6f8796, [0.26, 0.012, 0.14], [1.4, dy0 + 3.2, dh + 0.045], -0.15, [0, 0, -0.17]);
+      const mx = 0.86, my = dy1 - 0.33, cy = dy1 - 0.42;
+      k.vt(0x1f3a34, [mx, my, dh], 0.32, 0.12, 12);                                            // mug of pens
+      for (let i = 0; i < 4; i++) k.tube([DARK, RED, BLUE, 0xe9e4d6][i], [mx - 0.02 + i * 0.02, my - 0.02 + (i % 2) * 0.05, dh + 0.1], [mx - 0.08 + i * 0.05, my - 0.05 + (i % 2) * 0.1, dh + 0.62], 0.014, 5);
+      k.obx(DARK, [0.34, 0.045, 0.55], [1.45, cy, dh], -0.15);                                 // calculator
+      k.obx(0x9a9da1, [0.26, 0.01, 0.3], [1.45, cy, dh + 0.045], -0.15, [0, 0, 0.09]);
+      k.obx(0x6f8796, [0.26, 0.012, 0.14], [1.45, cy, dh + 0.045], -0.15, [0, 0, -0.17]);
       k.done(false);
     }
     {
@@ -523,7 +499,7 @@ export function build(ctx) {
       }
       const cols = [0x24405a, 0x6b2f25, 0x2f5a3c, 0x222325, 0xc9c2b0, 0x8a6a2a, 0x24405a, 0x3a3d40, 0x6b2f25, 0xc9c2b0];
       let yy = y0 + 0.12;
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 10 && yy < y1 - 1.5; i++) {  // books stop short of the archive box
         const tk = 0.14 + rnd() * 0.1, hh = 0.92 + rnd() * 0.1;
         k.bx(cols[i], dx0 + 0.04, yy, 5.68, dx0 + 0.86, yy + tk, 5.68 + hh, 0.01);
         k.bx(PAPER, dx0 + 0.86, yy + 0.03, 6.08, dx0 + 0.866, yy + tk - 0.03, 6.36);
@@ -566,8 +542,8 @@ export function build(ctx) {
       k.flat(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }), new THREE.PlaneGeometry((w - fr) * FT, (h - fr) * FT), [0, 0, 0.03]);
       k.done(false);
     }
-    {                                                   // wall clock (west wall, between rack and shelf)
-      const k = K('officeClock', 'decor', 'pop', dx0, my1 + 0.55, 'E', 6.95, SK.boh);
+    {                                                   // wall clock (south wall, over the coat rail)
+      const k = K('officeClock', 'decor', 'pop', (dx1 + O.iceMaker.rect[0]) / 2, yS, 'N', 7.25, SK.boh);
       k.tube(BM, [0, 0, 0], [0, 0, 0.12], 0.55, 28);
       const tex = canvasTex(256, 256, (c, W) => {
         const o = W / 2; c.fillStyle = '#efe9dc'; c.beginPath(); c.arc(o, o, o, 0, 7); c.fill();
@@ -582,9 +558,9 @@ export function build(ctx) {
       k.flat(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), new THREE.CircleGeometry(0.5 * FT, 28), [0, 0, 0.124]);
       k.done(false);
     }
-    {                                                   // first-aid kit on the east wall, between the ice maker and the door
+    {                                                   // first-aid kit on the east wall, between the ice machine and the door
       const door = L.WALLS.find(w => w.id === 'corridorW').openings.find(o => o.id === 'office');
-      const k = K('firstAidKit', 'decor', 'pop', of[2], (im.rect[3] + door.from - 0.25) / 2, 'W', 4.9, SK.boh);
+      const k = K('firstAidKit', 'decor', 'pop', of[2], (O.iceMaker.rect[3] + door.from - 0.25) / 2, 'W', 4.9, SK.boh);
       k.bx(WHITE, -0.45, -0.35, 0, 0.45, 0.35, 0.3, 0.03);
       k.bx(0x2f8a4a, -0.07, -0.2, 0.3, 0.07, 0.2, 0.306); k.bx(0x2f8a4a, -0.2, -0.07, 0.3, 0.2, 0.07, 0.306);
       k.bx(GREY, -0.06, -0.37, 0.2, 0.06, -0.33, 0.32); k.bx(0xbfc3c6, -0.45, 0.1, 0.148, 0.45, 0.115, 0.152);
@@ -596,64 +572,204 @@ export function build(ctx) {
       k.ball(PAPER, [0.8, dy1 - 0.5, 0.62], 0.16, 6); k.ball(0xe2dccb, [0.95, dy1 - 0.62, 0.7], 0.12, 6);
       k.done(false);
     }
+    {                                                   // coat rail on the south wall, between the desk and the ice machine: apron + canvas tote
+      const k = K('coatHooks', 'decor', 'pop', (dx1 + O.iceMaker.rect[0]) / 2, yS, 'N', 5.6, SK.boh), AP = 0x2b2f33, CV = 0xc9bd9f, LE = 0x8a5a34;
+      k.bx(M.oak, -0.75, -0.1, 0, 0.75, 0.1, 0.06, 0.015);
+      for (const r of [-0.52, -0.17, 0.17, 0.52]) {
+        k.tube(BR, [r, 0, 0.06], [r, -0.02, 0.2], 0.022, 6); k.tube(BR, [r, -0.02, 0.2], [r, 0.09, 0.26], 0.022, 6);
+        k.ball(BR, [r, -0.02, 0.2], 0.023, 6); k.ball(BR, [r, 0.09, 0.26], 0.035, 8);
+      }
+      const a = -0.52, b = 0.52;                        // local +r is WEST here (the rail faces north)
+      for (const s of [-1, 1]) {
+        k.tube(LE, [a, 0, 0.2], [a + s * 0.2, -0.55, 0.13], 0.018, 5);                           // neck strap
+        k.tube(LE, [a + s * 0.31, -1.4, 0.12], [a + s * 0.35, -2.3, 0.14], 0.015, 5);            // waist ties
+        k.tube(LE, [b, 0, 0.2], [b + s * 0.2, -1.0, 0.16], 0.02, 5);                              // tote handles
+      }
+      k.bx(AP, a - 0.24, -1.35, 0.07, a + 0.24, -0.5, 0.15, 0.03); k.bx(AP, a - 0.32, -2.9, 0.06, a + 0.32, -1.3, 0.17, 0.04);   // bib + skirt
+      k.bx(0x32373c, a - 0.2, -2.15, 0.165, a + 0.2, -1.75, 0.18); k.bx(LE, a - 0.2, -1.77, 0.165, a + 0.2, -1.74, 0.184);     // pocket, leather edge
+      k.bx(CV, b - 0.36, -2.0, 0.07, b + 0.36, -0.98, 0.25, 0.04);                               // canvas tote bag
+      k.bx(0x1f3a34, b - 0.17, -1.62, 0.25, b + 0.17, -1.3, 0.256);                              // its print
+      k.done(false);
+    }
+
+    // ---------------- E8: undercounter ice machine in the south-east corner, backed onto the south wall, front (bin door +
+    //                  condenser grille) facing north.  q = +1 if the back wall is north of the machine, -1 if south.
+    const im = O.iceMaker, q = im.facing === 'N' ? -1 : 1, backW = q > 0 ? yn : ysw;
+    const mo = (im.rect[0] + im.rect[2]) / 2 > (of[0] + of[2]) / 2 ? -1 : 1;                    // x direction from the room corner to the machine's open side
+    const ix0 = Math.max(im.rect[0], xw) + 0.03, ix1 = Math.min(im.rect[2], xe) - 0.03, ixc = (ix0 + ix1) / 2;
+    const iF = (q > 0 ? im.rect[1] : im.rect[3]) + q * 0.12, iB = (q > 0 ? Math.min(im.rect[3], yn) : Math.max(im.rect[1], ysw)) - q * 0.14, top = im.h;   // front and back planes
+    {
+      const k = KP('iceMaker', 'fixture', 'rise', ixc, (im.rect[1] + im.rect[3]) / 2);
+      const legH = 0.5, s0 = 1.62, zt = top - 0.22, set = 0.38, yh = iF + q * set;
+      for (const x of [ix0 + 0.18, ix1 - 0.18]) for (const y of [iF + q * 0.2, iB - q * 0.18]) { k.vt(ST, [x, y, 0], 0.06, 0.1, 10, 0.07); k.vt(ST, [x, y, 0.06], legH - 0.04, 0.06, 10); }
+      k.bx(ST, ix0, iF, legH, ix1, iB, s0, 0.03);                                             // lower cabinet (condenser)
+      k.loft(ST, [[ix0, iF, s0 - 0.03], [ix0, iB, s0 - 0.03], [ix0, iB, zt], [ix0, yh, zt]],
+        [[ix1, iF, s0 - 0.03], [ix1, iB, s0 - 0.03], [ix1, iB, zt], [ix1, yh, zt]]);          // ice bin, sloped front
+      k.bx(ST, ix0, yh, zt - 0.02, ix1, iB, top, 0.02);                                       // top + control fascia
+      const Ls = Math.hypot(set, zt - s0), dy = set / Ls, dz = (zt - s0) / Ls, ny = -dz, nz = dy;   // slope direction + outward normal
+      const sp = (a, n) => [iF + q * (dy * a + ny * n), s0 + dz * a + nz * n];
+      const g0 = sp(0.05, 0.012), g1 = sp(Ls - 0.05, 0.012), d0 = sp(0.08, 0.035), d1 = sp(Ls - 0.08, 0.035), hd = sp(0.17, 0.13), hs = sp(0.17, 0.05), hg = sp(Ls - 0.07, 0.05);
+      k.slab(M.plastic, [ixc, g0[0], g0[1]], [ixc, g1[0], g1[1]], ix1 - ix0 - 0.14, 0.03);     // gasket shadow line
+      k.slab(ST, [ixc, d0[0], d0[1]], [ixc, d1[0], d1[1]], ix1 - ix0 - 0.22, 0.05, 0.02);      // lift-up bin door
+      k.tube(ST, [ix0 + 0.35, hd[0], hd[1]], [ix1 - 0.35, hd[0], hd[1]], 0.03, 8);             // door pull
+      for (const x of [ix0 + 0.4, ix1 - 0.4]) k.tube(ST, [x, hs[0], hs[1]], [x, hd[0], hd[1]], 0.02, 6);
+      for (const x of [ix0 + 0.3, ix1 - 0.55]) k.tube(ST, [x, hg[0], hg[1]], [x + 0.25, hg[0], hg[1]], 0.035, 8);   // hinges
+      k.bx(M.plastic, ix0 + 0.12, iF - q * 0.008, legH + 0.1, ix1 - 0.12, iF + q * 0.01, s0 - 0.22);   // condenser grille
+      for (let i = 0; i < 6; i++) { const z = legH + 0.15 + i * 0.13; k.bx(ST, ix0 + 0.14, iF - q * 0.03, z, ix1 - 0.14, iF - q * 0.004, z + 0.06); }
+      k.bx(BLUE, ixc - 0.3, iF - q * 0.01, s0 - 0.16, ixc + 0.3, iF + q * 0.01, s0 - 0.05);    // badge
+      k.bx(M.plastic, ix0 + 0.15, yh - q * 0.008, zt + 0.04, ix1 - 0.15, yh + q * 0.01, top - 0.05);   // control strip
+      k.bx(M.exitGreen, ix1 - 0.45, yh - q * 0.016, zt + 0.08, ix1 - 0.39, yh - q * 0.006, top - 0.09); k.bx(M.exitGreen, ix1 - 0.33, yh - q * 0.016, zt + 0.08, ix1 - 0.27, yh - q * 0.006, top - 0.09);
+      k.lathe(0x7fa9c9, [[0, 0], [0.38, 0], [0.46, 1.0], [0.43, 1.0], [0.36, 0.04], [0, 0.04]], [ixc + mo * (ixc - ix0 - 0.62), iB - q * 0.62, top], 14);   // ice tote, on the open side
+      const sx = d => ixc - mo * (ixc - ix0 - d);
+      k.tube(ST, [sx(0.25), yh + q * 0.55, top + 0.075], [sx(0.68), yh + q * 0.68, top + 0.075], 0.075, 8); k.tube(ST, [sx(0.68), yh + q * 0.68, top + 0.075], [sx(0.98), yh + q * 0.77, top + 0.1], 0.025, 6);   // scoop
+      k.done();
+    }
+    {                                                   // water filter on the wall behind the machine, supply down behind it, drain into the wall on the open side
+      const m = mo, xo = m < 0 ? ix0 : ix1, fx = (m < 0 ? ix1 : ix0) + m * 0.55, W = backW, PVC = 0xe6e4dc, k = KP('iceLines', 'fixture', 'rise', fx, W - q * 0.1);
+      k.tube(BRASSY, [fx, W, 5.35], [fx, W - q * 0.14, 5.35], 0.04, 8); k.ball(BRASSY, [fx, W - q * 0.14, 5.35], 0.055, 8);
+      k.slab(RED, [fx - m * 0.03, W - q * 0.19, 5.38], [fx + m * 0.24, W - q * 0.19, 5.42], 0.05, 0.02);
+      k.tube(COPPER, [fx, W - q * 0.14, 5.35], [fx, W - q * 0.14, 5.0], 0.02, 6);
+      k.bx(BLUE, fx - 0.14, W - q * 0.28, 4.88, fx + 0.14, W, 5.02, 0.02);                     // filter head + bracket
+      k.vt(WHITE, [fx, W - q * 0.14, 3.95], 0.93, 0.12, 14); k.band(BLUE, [fx, W - q * 0.14, 4.3], 0.124, 0.3, 0, PI * 2, 14);
+      k.pipe(COPPER, [[fx + m * 0.12, W - q * 0.14, 4.95], [fx + m * 0.32, W - q * 0.14, 4.95], [fx + m * 0.32, W - q * 0.14, 3.7], [fx + m * 0.32, W - q * 0.06, 3.5], [fx + m * 0.32, W - q * 0.06, 2.6]], 0.02, 6);
+      k.pipe(PVC, [[xo - m * 0.02, iB - q * 0.3, 0.95], [xo + m * 0.13, iB - q * 0.3, 0.95], [xo + m * 0.13, W, 0.8]], 0.055, 8);
+      k.tube(CH, [xo + m * 0.13, W - q * 0.02, 0.8], [xo + m * 0.13, W, 0.8], 0.11, 12);
+      k.done(false);
+    }
+
+    // ---------------- E10: floor mop sink in the north-west corner (splash panels on the west + north walls), janitorial kit
+    const ms = O.mopSink, mh = ms.h, T = M.terrazzo, t = 0.2, SP = SK.boh + 0.02;               // SP = splash-panel face
+    const mx0 = Math.max(ms.rect[0], of[0]), my0 = ms.rect[1], mx1 = ms.rect[2], my1 = Math.min(ms.rect[3], of[3]), mcx = (mx0 + mx1) / 2, mcy = (my0 + my1) / 2;
+    {                                                   // basin against the west + north walls, stainless guards on the two open rims
+      const k = KP('mopBasin', 'fixture', 'rise', mcx, mcy), gy = my0 + 0.012, gx = mx1 - 0.012;   // open rims, inset so the guards stay inside the layout rect
+      k.bx(T, mx0, gy, 0, mx0 + t, my1, mh, 0.03); k.bx(T, gx - t, gy, 0, gx, my1, mh, 0.03);
+      k.bx(T, mx0 + t - 0.03, gy, 0, gx - t + 0.03, gy + t, mh, 0.03); k.bx(T, mx0 + t - 0.03, my1 - t, 0, gx - t + 0.03, my1, mh, 0.03);
+      k.bx(T, mx0 + t - 0.03, gy + t - 0.03, 0, gx - t + 0.03, my1 - t + 0.03, 0.22);
+      k.bx(ST, mx0, gy - 0.012, mh, gx + 0.012, gy + t + 0.01, mh + 0.015); k.bx(ST, mx0, gy - 0.012, mh - 0.12, gx + 0.012, gy, mh + 0.015);
+      k.bx(ST, gx - t - 0.01, gy - 0.012, mh, gx + 0.012, my1, mh + 0.015); k.bx(ST, gx, gy - 0.012, mh - 0.12, gx + 0.012, my1, mh + 0.015);
+      k.vt(ST, [mcx, mcy, 0.22], 0.015, 0.17, 16); k.vt(ST, [mcx, mcy, 0.235], 0.055, 0.12, 12, 0.05);   // drain + dome strainer
+      k.done();
+    }
+    {
+      const k = KP('mopSplash', 'fixture', 'rise', mx0 + 0.3, my1 - 0.3), xr = mx1, ys = my0;
+      k.bx(ST, mx0, ys, mh, mx0 + SP, my1, 4.6); k.bx(ST, mx0 + SP, my1 - SP, mh, xr, my1, 4.6);
+      k.bx(ST, mx0, ys, 4.6, mx0 + SP + 0.015, my1, 4.64); k.bx(ST, mx0 + SP + 0.015, my1 - SP - 0.015, 4.6, xr, my1, 4.64);
+      k.done(false);
+    }
+    {                                                   // service faucet on the north wall: vacuum breaker, pail hook, wall brace, hose
+      const yw = my1 - SP, z = 3.0, k = KP('mopFaucet', 'fixture', 'pop', mcx, my1, z);
+      for (const s of [-1, 1]) {
+        k.tube(CH, [mcx + s * 0.33, yw, z], [mcx + s * 0.33, yw - 0.03, z], 0.09, 12);
+        k.tube(CH, [mcx + s * 0.33, yw - 0.03, z], [mcx + s * 0.33, yw - 0.2, z], 0.045, 8);
+        k.tube(CH, [mcx + s * 0.42, yw - 0.2, z], [mcx + s * 0.42, yw - 0.36, z], 0.035, 8);   // valve stems
+        k.tube(CH, [mcx + s * 0.42, yw - 0.36, z - 0.13], [mcx + s * 0.42, yw - 0.36, z + 0.13], 0.022, 6);
+      }
+      k.tube(CH, [mcx - 0.46, yw - 0.2, z], [mcx + 0.46, yw - 0.2, z], 0.055, 10);
+      k.pipe(CH, [[mcx, yw - 0.2, z], [mcx, yw - 0.45, z + 0.12], [mcx, yw - 0.78, z + 0.05], [mcx, yw - 0.82, z - 0.18]], 0.045, 10);
+      k.vt(CH, [mcx, yw - 0.45, z + 0.12], 0.2, 0.065, 10);                                    // vacuum breaker
+      k.tube(CH, [mcx, yw - 0.6, z + 0.1], [mcx, yw - 0.03, z + 0.75], 0.018, 6);              // wall brace
+      k.tube(CH, [mcx, yw, z + 0.75], [mcx, yw - 0.03, z + 0.75], 0.06, 10);
+      k.vt(CH, [mcx, yw - 0.7, z - 0.16], 0.2, 0.014, 6);                                      // pail hook
+      k.hose(M.rubber, [[mcx, yw - 0.82, z - 0.14], [mcx, yw - 0.84, 2.0], [mcx + 0.05, yw - 0.9, 1.1], [mcx + 0.2, yw - 1.05, 0.45], [mcx + 0.45, yw - 1.3, 0.3]], 0.04);
+      k.done(false);
+    }
+    {                                                   // wall rack on the west wall over the basin: broom + dust pan
+      const wx = mx0 + SP, k = KP('broomRack', 'decor', 'pop', mx0, mcy, 5.3), yb = my0 + 0.45, yd = mcy + 0.3;
+      k.bx(GREY, mx0, my0 + 0.1, 5.22, wx + 0.05, my1 - 0.5, 5.38);
+      for (const y of [yb, (yb + yd) / 2, yd]) k.bx(DARK, wx + 0.05, y - 0.09, 5.2, wx + 0.17, y + 0.09, 5.4, 0.02);
+      k.tube(WOOD, [wx + 0.11, yb, 5.8], [wx + 0.11, yb, 1.95], 0.04, 8); k.ball(WOOD, [wx + 0.11, yb, 5.8], 0.042, 8);
+      k.bx(BLUE, wx + 0.03, yb - 0.5, 1.8, wx + 0.2, yb + 0.5, 1.98, 0.02);
+      k.bx(0xa8894a, wx + 0.045, yb - 0.48, 1.3, wx + 0.185, yb + 0.48, 1.8);
+      k.tube(DARK, [wx + 0.11, yd, 5.5], [wx + 0.11, yd, 4.4], 0.035, 8);
+      k.bx(DARK, wx + 0.03, yd - 0.4, 3.6, wx + 0.11, yd + 0.4, 4.4, 0.02);
+      k.bx(0x34383c, wx + 0.03, yd - 0.42, 3.55, wx + 0.16, yd + 0.42, 3.62);
+      k.done(false);
+    }
+    {                                                   // yellow bucket + wringer + mop, parked against the west wall between the desk and the basin
+      const X = d => xw + 0.12 + d, bc = (dy1 + my0) / 2, b0 = bc - 0.5, b1 = bc + 0.5;        // d = distance from the wringer (wall) end
+      const k = KP('mopBucket', 'decor', 'rise', X(0.72), bc);
+      k.loft(YEL, rect4(X(0.07), b0 + 0.07, X(1.35), b1 - 0.08, 0.22), rect4(X(0), b0, X(1.45), b1, 1.4));
+      k.bx(0x39454a, X(0.06), b0 + 0.06, 1.36, X(1.39), b1 - 0.06, 1.405);
+      k.bx(0xc9960f, X(0), b0 + 0.02, 1.4, X(0.62), b1 - 0.02, 1.95, 0.03);
+      k.bx(0x2a2a2a, X(0.06), b0 + 0.08, 1.9, X(0.56), b1 - 0.08, 1.955);
+      k.tube(0x2a2a2a, [X(0.3), b1 - 0.02, 1.7], [X(0.12), b1 + 0.01, 3.0], 0.035, 8); k.tube(RED, [X(0.12), b1 + 0.01, 3.0], [X(0.08), b1 + 0.02, 3.3], 0.045, 8);
+      for (const x of [X(0.18), X(1.23)]) for (const y of [b0 + 0.17, b1 - 0.17]) { k.ball(DARK, [x, y, 0.1], 0.1, 8); k.vt(DARK, [x, y, 0.1], 0.13, 0.03, 6); }
+      k.bx(0xd8d2c0, X(0.08), b0 + 0.15, 1.75, X(0.54), b1 - 0.15, 2.15, 0.1);                // mop head in the wringer
+      k.bx(BLUE, X(0.17), bc - 0.22, 2.1, X(0.47), bc + 0.22, 2.2);
+      k.tube(WOOD, [X(0.32), bc, 2.0], [xw + 0.06, bc - 0.12, 5.95], 0.04, 8);                 // handle leaning on the west wall
+      k.done();
+    }
+    {                                                   // chemical shelf on the north wall, above the splash panel
+      const sx0 = mx0 + 0.42, sx1 = sx0 + 1.4, zs = 5.3, k = KP('chemShelf', 'decor', 'pop', (sx0 + sx1) / 2, my1, zs);
+      k.bx(ST, sx0, my1, zs, sx1, yn - 0.75, zs + 0.05); k.bx(ST, sx0, my1, zs + 0.05, sx1, yn - 0.02, zs + 0.23);
+      for (const x of [sx0 + 0.15, sx1 - 0.15]) { k.bx(ST, x - 0.015, my1, zs - 0.65, x + 0.015, yn - 0.03, zs); k.slab(ST, [x, yn - 0.03, zs - 0.6], [x, yn - 0.68, zs - 0.02], 0.03, 0.05); }
+      [[0x3f7fae, 0.2], [0xc9a23a, 0.47], [0x7f4f8a, 0.74]].forEach(([c, dx]) => {            // spray bottles
+        const x = sx0 + dx, y = yn - 0.4, z = zs + 0.05;
+        k.vt(c, [x, y, z], 0.5, 0.1, 8); k.vt(c, [x, y, z + 0.5], 0.1, 0.1, 8, 0.04); k.vt(WHITE, [x, y, z + 0.6], 0.1, 0.04, 6);
+        k.bx(WHITE, x - 0.04, y - 0.2, z + 0.7, x + 0.04, y + 0.04, z + 0.8, 0.015); k.tube(DARK, [x, y - 0.19, z + 0.74], [x, y - 0.26, z + 0.73], 0.018, 5);
+        k.band(WHITE, [x, y, z + 0.12], 0.103, 0.25, -0.9, 1.8, 4);
+      });
+      k.bx(0xe9e6dc, sx1 - 0.48, yn - 0.66, zs + 0.05, sx1 - 0.08, yn - 0.12, zs + 0.85, 0.06); k.vt(RED, [sx1 - 0.28, yn - 0.5, zs + 0.85], 0.08, 0.07, 8);   // gallon jug
+      k.bx(0x6f8796, sx1 - 0.42, yn - 0.665, zs + 0.17, sx1 - 0.14, yn - 0.6, zs + 0.55);
+      k.done(false);
+    }
   }
 
   // =====================================================================================================
-  // 4. STORAGE
+  // 4. STORAGE — stainless shelving E9 along the east wall; the floor in front of the north bay stays clear
   // =====================================================================================================
   {
-    const st = room('storage'), shf = B.storage.shelves[0], [sx0, sy0, sx1, sy1] = shf.rect;
-    const X0 = sx0 + 0.04, X1 = sx1 - 0.05, xc = (X0 + X1) / 2, mid = (sy0 + sy1) / 2;
-    const tiers = [0, 1, 2, 3, 4].map(i => 0.5 + i * (shf.h - 0.6) / 4), S = i => tiers[i] + 0.013;
-    const bays = [[sy0 + 0.05, mid - 0.05], [mid + 0.05, sy1 - 0.05]];
-    bays.forEach(([ya, yb], bi) => {                    // chrome wire shelving, 5 tiers to 7'
-      const k = KP('wireShelf' + (bi + 1), 'furniture', 'rise', xc, (ya + yb) / 2), xa = X0 + 0.04, xb = X1 - 0.04, y0 = ya + 0.04, y1 = yb - 0.04;
-      for (const x of [xa, xb]) for (const y of [y0, y1]) { k.vt(CH, [x, y, 0.06], shf.h - 0.06, 0.04, 8); k.vt(CH, [x, y, 0], 0.06, 0.055, 8); }
+    const st = room('storage'), shs = B.storage.shelves, xE = st[2] - SK.boh, yN = st[3] - SK.boh, xW = st[0] + SK.boh;
+    const X0 = shs[0].rect[0] + 0.05, X1 = Math.min(shs[0].rect[2], xE) - 0.04, xc = (X0 + X1) / 2;
+    const tiers = [0, 1, 2, 3, 4].map(i => 0.5 + i * (shs[0].h - 0.6) / 4), S = i => tiers[i] + 0.004;
+    const bays = shs.map(s => [Math.max(s.rect[1], st[1] + SK.boh) + 0.05, Math.min(s.rect[3], yN) - 0.05]);
+    shs.forEach((s, bi) => {                            // welded stainless units: square posts, five solid shelves with turned-down edges
+      const [ya, yb] = bays[bi], k = KP('shelving' + (bi + 1), 'furniture', 'rise', xc, (ya + yb) / 2), ys = [ya + 0.03, yb - 0.03];
+      if (yb - ya > 5.5) ys.splice(1, 0, (ya + yb) / 2);
+      for (const x of [X0 + 0.03, X1 - 0.03]) for (const y of ys) { k.bx(ST, x - 0.06, y - 0.06, 0.1, x + 0.06, y + 0.06, s.h); k.vt(ST, [x, y, 0], 0.1, 0.05, 8, 0.04); }
       for (const z of tiers) {
-        for (const x of [xa, xb]) { k.bx(CH, x - 0.012, y0, z - 0.012, x + 0.012, y1, z + 0.012); k.bx(CH, x - 0.012, y0, z - 0.1, x + 0.012, y1, z - 0.08); }
-        for (const y of [y0, y1]) { k.bx(CH, xa, y - 0.012, z - 0.012, xb, y + 0.012, z + 0.012); k.bx(CH, xa, y - 0.012, z - 0.1, xb, y + 0.012, z - 0.08); }
-        const n = Math.round((y1 - y0) / 0.15);
-        for (let j = 1; j < n; j++) { const y = y0 + (y1 - y0) * j / n; k.bx(CH, xa, y - 0.007, z - 0.004, xb, y + 0.007, z + 0.01); }
-        for (const f of [0.33, 0.67]) { const x = xa + (xb - xa) * f; k.bx(CH, x - 0.008, y0, z - 0.02, x + 0.008, y1, z - 0.004); }
+        k.bx(ST, X0, ya, z - 0.045, X1, yb, z);
+        k.bx(ST, X0, ya, z - 0.15, X0 + 0.03, yb, z - 0.045); k.bx(ST, X1 - 0.03, ya, z - 0.15, X1, yb, z - 0.045);
+        k.bx(ST, X0 + 0.03, ya, z - 0.15, X1 - 0.03, ya + 0.03, z - 0.045); k.bx(ST, X0 + 0.03, yb - 0.03, z - 0.15, X1 - 0.03, yb, z - 0.045);
       }
       k.done();
     });
+    const A0 = bays[0][0], B0 = bays[1][0], B1 = bays[1][1];
 
-    const brand = [0x6b2f25, 0x24405a, 0x1f3a34, 0x222325, 0x8a6a2a];
-    function caseBox(k, x, y, z, yaw = (rnd() - 0.5) * 0.08) {      // 12-bottle liquor case, long side along y
-      k.obx(M.cardboard, [1.0, 1.04, 1.33], [x, y, z], yaw);
-      k.obx(0xbfa77a, [0.17, 0.006, 1.33], [x, y, z + 1.04], yaw);
-      k.obx(PAPER, [0.01, 0.4, 0.62], [x, y, z + 0.34], yaw, [-0.503, 0, 0]);
-      k.obx(brand[(rnd() * brand.length) | 0], [0.012, 0.13, 0.5], [x, y, z + 0.55], yaw, [-0.506, 0, 0]);
-    }
-    {
-      const k = KP('storCasesA', 'decor', 'rise', xc, bays[0][0] + 2.2), y = bays[0][0];
-      for (const yy of [0.75, 2.2, 3.65]) caseBox(k, xc - 0.1, y + yy + (rnd() - 0.5) * 0.06, S(0));
-      for (const yy of [0.78, 2.22, 3.7]) caseBox(k, xc - 0.08, y + yy + (rnd() - 0.5) * 0.06, S(1));
-      k.obx(M.cardboard, [1.1, 0.7, 0.7], [xc, y + 4.75, S(0)], 0.05); k.obx(M.cardboard, [0.9, 0.55, 0.65], [xc, y + 4.78, S(0) + 0.7], -0.1);
+    {                                                   // wine cartons, bay 1 (two lower shelves) + a pair of wooden six-bottle crates
+      const k = KP('storCasesA', 'decor', 'rise', xc, A0 + 2.2);
+      for (const yy of [0.55, 1.55, 2.55, 3.55, 4.55]) caseBox(k, xc - 0.1, A0 + yy + (rnd() - 0.5) * 0.05, S(0));
+      for (const yy of [0.58, 1.58, 2.6, 3.62]) caseBox(k, xc - 0.08, A0 + yy + (rnd() - 0.5) * 0.05, S(1));
+      for (let i = 0; i < 2; i++) {
+        const yaw = i ? -0.06 : 0.03, zz = S(0) + i * 0.62;
+        k.obx(WOOD, [1.2, 0.62, 0.8], [xc - 0.05, A0 + 5.4, zz], yaw);
+        k.obx(0x8f6c3c, [0.012, 0.05, 0.8], [xc - 0.05, A0 + 5.4, zz + 0.285], yaw, [-0.602, 0, 0]);
+        k.obx(0x4a2f1c, [0.012, 0.2, 0.42], [xc - 0.05, A0 + 5.4, zz + 0.06], yaw, [-0.603, 0, 0]);
+      }
       k.done();
     }
     {
-      const k = KP('storCasesB', 'decor', 'rise', xc, bays[1][0] + 2.2), y = bays[1][0];
-      for (const yy of [0.75, 2.2, 3.62]) caseBox(k, xc - 0.1, y + yy + (rnd() - 0.5) * 0.06, S(0));
-      for (const yy of [0.8, 2.25]) caseBox(k, xc - 0.07, y + yy + (rnd() - 0.5) * 0.06, S(1));
+      const k = KP('storCasesB', 'decor', 'rise', xc, B0 + 1.6);
+      for (const yy of [0.55, 1.55, 2.55]) caseBox(k, xc - 0.1, B0 + yy + (rnd() - 0.5) * 0.05, S(0));
+      for (const yy of [0.58, 1.6]) caseBox(k, xc - 0.07, B0 + yy + (rnd() - 0.5) * 0.05, S(1));
       k.done();
     }
-    const bottleProf = [[0, 0], [0.12, 0], [0.13, 0.03], [0.13, 0.58], [0.11, 0.7], [0.045, 0.88], [0.04, 1.0], [0.05, 1.01], [0.05, 1.06], [0, 1.06]];
-    const bmats = [M.bottleAmber, M.bottleGreen, M.bottleClear, M.bottleAmber];
-    {                                                   // loose bottles: bay 1 tier 3, bay 2 tier 2 (north end)
-      const k = KP('storBottles', 'decor', 'rise', xc, bays[0][0] + 1.4);
+    const bottleProf = [[0, 0], [0.115, 0], [0.125, 0.02], [0.125, 0.58], [0.11, 0.67], [0.055, 0.76], [0.043, 0.82], [0.043, 0.96], [0.05, 0.965], [0.05, 1.0], [0, 1.0]];
+    const bmats = [M.bottleGreen, M.bottleGreen, M.bottleGreen, M.bottleGreen, M.bottleGreen, M.bottleClear, M.bottleClear, M.bottleAmber], foil = [0x5a1d22, 0x1c1c1e, 0xa88a3c, 0x5a1d22];
+    {                                                   // loose wine bottles standing on the shelves
+      const k = KP('storBottles', 'decor', 'rise', xc, A0 + 1.4);
       const rows = (ya, yb, z) => {
-        for (let x = X0 + 0.25; x <= X1 - 0.2; x += 0.37) for (let y = ya; y <= yb; y += 0.31) {
-          if (rnd() < 0.12) continue; const s = 0.9 + rnd() * 0.2, f = 0.92 + rnd() * 0.14;
-          k.lathe(bmats[(rnd() * 4) | 0], bottleProf.map(([r, h]) => [r * f, h * s]), [x + (rnd() - 0.5) * 0.05, y + (rnd() - 0.5) * 0.05, z], 8);
+        for (let x = X0 + 0.3; x <= X1 - 0.25; x += 0.39) for (let y = ya; y <= yb; y += 0.32) {
+          if (rnd() < 0.12) continue; const s = 0.94 + rnd() * 0.12, f = 0.94 + rnd() * 0.1, px = x + (rnd() - 0.5) * 0.05, py = y + (rnd() - 0.5) * 0.05;
+          k.lathe(bmats[(rnd() * bmats.length) | 0], bottleProf.map(([r, h]) => [r * f, h * s]), [px, py, z], 8);
+          k.vt(foil[(rnd() * foil.length) | 0], [px, py, z + 0.81 * s], 0.195 * s, 0.05 * f, 6);
         }
       };
-      rows(bays[0][0] + 0.25, bays[0][0] + 2.6, S(2)); rows(bays[1][1] - 1.75, bays[1][1] - 0.25, S(1));
+      rows(A0 + 0.25, A0 + 2.6, S(2)); rows(A0 + 4.4, A0 + 5.65, S(1)); rows(B1 - 1.75, B1 - 0.25, S(1));
       k.done(false);
     }
-    function rackStack(k, y, z, n, c0) {                 // stacked glass-washer racks
-      const cols = [0x5f7f96, 0x8d9aa0, 0xb9ac8f], xa = X0 + 0.07, xb = X1 - 0.07;
+    function rackStack(k, y, z, n, c0) {                 // stacked stemware racks
+      const cols = [0x5f7f96, 0x8d9aa0, 0xb9ac8f], xa = X0 + 0.1, xb = X1 - 0.07;
       for (let i = 0; i < n; i++) {
         const zz = z + i * 0.36;
         k.bx(cols[(i + c0) % 3], xa, y - 0.8, zz, xb, y + 0.8, zz + 0.33, 0.02);
@@ -667,24 +783,24 @@ export function build(ctx) {
         k.bx(c, xa + 0.04, yy - 0.012, zt, xb - 0.04, yy + 0.012, zt + 0.014); k.bx(c, xx - 0.012, y - 0.76, zt, xx + 0.012, y + 0.76, zt + 0.014);
       }
     }
-    { const k = KP('storRacksA', 'decor', 'rise', xc, bays[0][0] + 2.0); rackStack(k, bays[0][0] + 1.0, S(3), 3, 0); rackStack(k, bays[0][0] + 2.8, S(3), 2, 1); k.done(); }
-    { const k = KP('storRacksB', 'decor', 'rise', xc, bays[1][0] + 2.0); rackStack(k, bays[1][0] + 1.0, S(2), 4, 2); rackStack(k, bays[1][0] + 2.8, S(2), 3, 0); k.done(); }
-    {                                                   // bar towels, folded stacks (bay 1, tier 3)
-      const k = KP('storTowels', 'decor', 'rise', xc, bays[0][0] + 4.0);
+    { const k = KP('storRacksA', 'decor', 'rise', xc, A0 + 2.0); rackStack(k, A0 + 1.0, S(3), 3, 0); rackStack(k, A0 + 2.8, S(3), 2, 1); k.done(); }
+    { const k = KP('storRacksB', 'decor', 'rise', xc, B0 + 2.0); rackStack(k, B0 + 1.0, S(2), 3, 2); rackStack(k, B0 + 2.8, S(2), 2, 0); k.done(); }
+    {                                                   // bar towels, folded stacks (bay 1, middle shelf)
+      const k = KP('storTowels', 'decor', 'rise', xc, A0 + 4.0);
       for (let s = 0; s < 3; s++) {
-        const y = bays[0][0] + 3.3 + s * 0.68, n = 5 + ((rnd() * 5) | 0);
+        const y = A0 + 3.35 + s * 0.68, n = 5 + ((rnd() * 5) | 0);
         for (let i = 0; i < n; i++) {
           const zz = S(2) + i * 0.115, j = (rnd() - 0.5) * 0.05;
-          k.bx(0xe9e6dc, X0 + 0.12 + j, y - 0.3, zz, X1 - 0.15 + j, y + 0.3, zz + 0.11, 0.035);
-          k.bx(0x3a5f8a, X0 + 0.114 + j, y - 0.06, zz + 0.02, X0 + 0.125 + j, y + 0.06, zz + 0.09);
+          k.bx(0xe9e6dc, X0 + 0.14 + j, y - 0.3, zz, X1 - 0.15 + j, y + 0.3, zz + 0.11, 0.035);
+          k.bx(0x3a5f8a, X0 + 0.134 + j, y - 0.06, zz + 0.02, X0 + 0.145 + j, y + 0.06, zz + 0.09);
         }
       }
       k.done(false);
     }
-    {                                                   // light cartons on the top tier
-      const k = KP('storBoxesTop', 'decor', 'rise', xc, mid), z = S(4);
-      [[bays[0][0] + 1.05, 1.2, 1.1, 1.6], [bays[0][0] + 2.75, 1.1, 0.8, 1.3], [bays[0][0] + 4.3, 1.2, 1.3, 1.5],
-        [bays[1][0] + 1.0, 1.2, 0.9, 1.7], [bays[1][0] + 2.9, 1.1, 1.2, 1.4], [bays[1][0] + 4.4, 1.0, 0.7, 1.2]].forEach(([y, w, h, d]) => {
+    {                                                   // light cartons on the top shelves
+      const k = KP('storBoxesTop', 'decor', 'rise', xc, B0), z = S(4);
+      [[A0 + 1.05, 1.2, 1.1, 1.6], [A0 + 2.75, 1.1, 0.8, 1.3], [A0 + 4.3, 1.2, 1.3, 1.5], [A0 + 5.4, 1.0, 0.6, 0.8],
+        [B0 + 1.0, 1.2, 0.9, 1.7], [B0 + 2.85, 1.1, 1.2, 1.4], [B0 + 4.2, 1.0, 0.7, 1.0]].forEach(([y, w, h, d]) => {
         const yaw = (rnd() - 0.5) * 0.1;
         k.obx(M.cardboard, [w, h, d], [xc - 0.03, y, z], yaw);
         k.obx(0xbfa77a, [0.16, 0.006, d], [xc - 0.03, y, z + h], yaw);
@@ -693,26 +809,27 @@ export function build(ctx) {
       k.done();
     }
     {                                                   // paper goods, chemicals, bus tub
-      const k = KP('storSupplies', 'decor', 'rise', xc, bays[1][0] + 2.5), a = bays[0][0], b = bays[1][0], z3 = S(3);
-      k.bx(0xe9e6dc, X0 + 0.1, a + 4.1, z3, X1 - 0.12, a + 5.1, z3 + 0.44, 0.05); k.bx(0xb9a07a, X0 + 0.14, a + 4.15, z3 + 0.44, X1 - 0.16, a + 5.05, z3 + 0.84, 0.05);
-      k.bx(0xe9e6dc, X0 + 0.1, b + 0.2, z3, X1 - 0.12, b + 1.7, z3 + 0.9, 0.07); k.bx(BLUE, X0 + 0.095, b + 0.7, z3 + 0.02, X1 - 0.115, b + 1.2, z3 + 0.905);
+      const k = KP('storSupplies', 'decor', 'rise', xc, B0 + 2.2), z3 = S(3);
+      k.bx(0xe9e6dc, X0 + 0.12, A0 + 4.1, z3, X1 - 0.12, A0 + 5.1, z3 + 0.44, 0.05); k.bx(0xb9a07a, X0 + 0.16, A0 + 4.15, z3 + 0.44, X1 - 0.16, A0 + 5.05, z3 + 0.84, 0.05);
+      k.obx(M.cardboard, [1.1, 0.8, 0.8], [xc - 0.02, A0 + 5.4, S(2)], 0.04); k.obx(PAPER, [0.01, 0.3, 0.45], [xc - 0.02, A0 + 5.4, S(2) + 0.25], 0.04, [-0.553, 0, 0]);
+      k.bx(0xe9e6dc, X0 + 0.12, B0 + 0.2, z3, X1 - 0.12, B0 + 1.7, z3 + 0.9, 0.07); k.bx(BLUE, X0 + 0.115, B0 + 0.7, z3 + 0.02, X1 - 0.115, B0 + 1.2, z3 + 0.905);
       [[YEL, WHITE], [0x2f5f8f, WHITE], [0x2f5f8f, RED]].forEach(([c, cap], i) => {
-        const y = b + 2.1 + i * 0.55;
-        for (const x of [X0 + 0.38, X0 + 0.95]) { k.bx(c, x - 0.22, y - 0.2, z3, x + 0.22, y + 0.2, z3 + 0.82, 0.05); k.vt(cap, [x - 0.08, y, z3 + 0.82], 0.08, 0.07, 8); }
+        const y = B0 + 2.1 + i * 0.55;
+        for (const x of [X0 + 0.4, X0 + 0.97]) { k.bx(c, x - 0.22, y - 0.2, z3, x + 0.22, y + 0.2, z3 + 0.82, 0.05); k.vt(cap, [x - 0.08, y, z3 + 0.82], 0.08, 0.07, 8); }
       });
-      for (let i = 0; i < 3; i++) k.bx(i % 2 ? 0x6f8796 : 0x9fb0b8, X0 + 0.15, b + 3.8, z3 + i * 0.3, X1 - 0.3, b + 4.6, z3 + i * 0.3 + 0.29, 0.01);
-      k.loft(0x5d6266, rect4(X0 + 0.14, b + 4.35, X1 - 0.16, b + 5.0, S(0)), rect4(X0 + 0.07, b + 4.28, X1 - 0.09, b + 5.07, S(0) + 0.45));
-      k.bx(0x24282b, X0 + 0.11, b + 4.32, S(0) + 0.44, X1 - 0.13, b + 5.03, S(0) + 0.455);
-      k.vt(0x3a5f8a, [xc - 0.2, b + 4.65, S(0) + 0.45], 0.25, 0.1, 8); k.vt(WHITE, [xc + 0.2, b + 4.7, S(0) + 0.45], 0.35, 0.08, 8);
+      for (let i = 0; i < 3; i++) k.bx(i % 2 ? 0x6f8796 : 0x9fb0b8, X0 + 0.17, B0 + 3.8, z3 + i * 0.3, X1 - 0.3, B0 + 4.6, z3 + i * 0.3 + 0.29, 0.01);
+      k.loft(0x5d6266, rect4(X0 + 0.16, B0 + 3.52, X1 - 0.16, B0 + 4.17, S(0)), rect4(X0 + 0.1, B0 + 3.45, X1 - 0.09, B0 + 4.24, S(0) + 0.45));
+      k.bx(0x24282b, X0 + 0.13, B0 + 3.49, S(0) + 0.44, X1 - 0.13, B0 + 4.2, S(0) + 0.455);
+      k.vt(0x3a5f8a, [xc - 0.2, B0 + 3.82, S(0) + 0.45], 0.25, 0.1, 8); k.vt(WHITE, [xc + 0.2, B0 + 3.87, S(0) + 0.45], 0.35, 0.08, 8);
       k.done(false);
     }
-    {                                                   // cases stacked on the floor by the west wall (clear of the door swing)
-      const k = KP('storFloorCases', 'decor', 'rise', st[0] + 0.6, st[1] + 4.35), x = st[0] + 0.62, y = st[1] + 4.35;
-      caseBox(k, x, y, 0, Math.PI + 0.02); caseBox(k, x + 0.03, y - 0.02, 1.04, Math.PI - 0.05); caseBox(k, x - 0.01, y + 0.03, 2.08, Math.PI + 0.08);
+    {                                                   // cartons stacked on the floor by the west wall (clear of the door swing)
+      const x = xW + 0.6, y = st[1] + 4.4, k = KP('storFloorCases', 'decor', 'rise', x, y);
+      caseBox(k, x, y, 0, Math.PI + 0.02); caseBox(k, x + 0.02, y - 0.02, 1.02, Math.PI - 0.05); caseBox(k, x - 0.01, y + 0.03, 2.04, Math.PI + 0.08);
       k.done();
     }
     {                                                   // folding step stool
-      const x = st[0] + 0.6, y = st[1] + 6.0, k = KP('stepStool', 'furniture', 'rise', x, y);
+      const x = xW + 0.57, y = st[1] + 6.0, k = KP('stepStool', 'furniture', 'rise', x, y);
       for (const s of [-1, 1]) {
         k.tube(ST, [x + 0.52, y + s * 0.55, 0.03], [x - 0.02, y + s * 0.5, 2.05], 0.03, 6);
         k.tube(ST, [x - 0.42, y + s * 0.55, 0.03], [x - 0.02, y + s * 0.5, 2.05], 0.03, 6);
@@ -725,82 +842,51 @@ export function build(ctx) {
       k.bx(DARK, x - 0.2, y - 0.5, 1.47, x + 0.36, y + 0.5, 1.54, 0.01);
       k.done();
     }
-    // ---------------- kegs: two stacks of two half-barrels, the south stack sitting on a hand truck
-    const kr = B.storage.kegs.rect, kR = Math.min(0.645, (kr[2] - kr[0]) / 2 - 0.005), kx = (kr[0] + kr[2]) / 2, kyA = kr[3] - kR - 0.02, kyB = kyA - 2 * kR - 0.01;
-    const kegProf = [[0, 0.14], [0.8, 0.12], [0.87, 0], [0.96, 0], [1, 0.06], [1, 0.6], [1.035, 0.64], [1, 0.68], [1, 1.26], [1.035, 1.3], [1, 1.34],
-      [1, 1.88], [0.96, 1.94], [0.89, 1.94], [0.85, 1.8], [0.47, 1.86], [0.16, 1.9], [0.16, 1.95], [0, 1.95]].map(([r, h]) => [r * kR, h]);
-    function keg(k, x, y, z, cap) { k.lathe(ST, kegProf, [x, y, z], 20); k.vt(cap, [x, y, z + 1.95], 0.035, 0.09, 10); k.vt(PAPER, [x, y, z + 1.905], 0.012, 0.24, 12); }
-    { const k = KP('kegsA', 'fixture', 'rise', kx, kyA); keg(k, kx, kyA, 0, RED); keg(k, kx + 0.01, kyA - 0.01, 1.95, BLUE); k.done(); }
-    { const k = KP('kegsB', 'fixture', 'rise', kx, kyB); keg(k, kx, kyB, 0.04, 0x2f5a3c); keg(k, kx, kyB + 0.01, 1.99, YEL); k.done(); }
-    {
-      const fx = st[0] + 0.095, k = KP('handTruck', 'furniture', 'rise', fx + 0.3, kyB);
-      for (const s of [-1, 1]) k.tube(RED, [fx, kyB + s * 0.5, 0.04], [fx, kyB + s * 0.5, 4.25], 0.035, 8);
-      for (const z of [0.9, 2.2, 3.5, 4.25]) k.tube(RED, [fx, kyB - 0.5, z], [fx, kyB + 0.5, z], z > 4 ? 0.035 : 0.028, 8);
-      k.tube(DARK, [fx, kyB - 0.28, 4.25], [fx, kyB + 0.28, 4.25], 0.045, 8);
-      k.bx(GREY, fx, kyB - 0.6, 0, kr[2] - 0.25, kyB + 0.6, 0.035);                             // toe plate under the stack
-      k.tube(0x2a2a2a, [fx + 0.18, kyB - 0.7, 0.25], [fx + 0.18, kyB + 0.7, 0.25], 0.03, 6);
-      for (const s of [-1, 1]) { k.tube(DARK, [fx + 0.18, kyB + s * 0.6, 0.25], [fx + 0.18, kyB + s * 0.7, 0.25], 0.25, 16); k.tube(GREY, [fx + 0.18, kyB + s * 0.7, 0.25], [fx + 0.18, kyB + s * 0.71, 0.25], 0.1, 10); }
-      k.done();
-    }
-    {                                                   // CO2 cylinders chained at the north end of the aisle
-      const yN = st[3], r = 0.33, yc = yN - r - 0.07, xs = [kr[2] + 0.45, kr[2] + 1.15], k = KP('co2Cylinders', 'fixture', 'rise', (xs[0] + xs[1]) / 2, yc);
-      xs.forEach((x, i) => {
-        k.lathe(0x9aa0a4, [[0, 0], [r - 0.02, 0], [r, 0.03], [r, 3.3]], [x, yc, 0], 16);
-        k.lathe(0x2e3033, [[r, 3.3], [r - 0.03, 3.55], [0.2, 3.8], [0.1, 3.9], [0.1, 4.0], [0, 4.0]], [x, yc, 0], 16);
-        k.band(PAPER, [x, yc, 2.0], r + 0.004, 0.7, -0.6, 1.2, 6); k.band(RED, [x, yc, 2.55], r + 0.007, 0.1, -0.6, 1.2, 6);
-        k.vt(BR, [x, yc, 4.0], 0.2, 0.055, 8); k.tube(BR, [x, yc, 4.1], [x + (i ? -0.16 : 0.16), yc, 4.1], 0.04, 8);
-        k.vt(0x2e3033, [x, yc, 4.2], 0.04, 0.11, 10);
-      });
-      k.pipe(GREY, [[xs[0] - 0.4, yN - 0.02, 2.9], [xs[0] - 0.4, yc - r - 0.03, 2.9], [xs[1] + 0.4, yc - r - 0.03, 2.9], [xs[1] + 0.4, yN - 0.02, 2.9]], 0.016, 6);
-      for (const x of [xs[0] - 0.4, xs[1] + 0.4]) k.bx(GREY, x - 0.05, yN - 0.07, 2.82, x + 0.05, yN, 2.98);
-      k.done();
-    }
   }
 
   // =====================================================================================================
-  // 5. UTILITY ALCOVE — gas water heater (the mop sink now lives in the office)
+  // 5. REAR ALCOVE — nothing fixed lives here now (the mop sink moved to the office): refuse, recycling, hand truck
   // =====================================================================================================
   {
-    const w = B.utility.waterHeater, wx = w.x, wy = w.y, tr = w.r - 0.14, hh = w.h, yS = room('utility')[1], W = -PI / 2;
-    const TOP = Math.min(CEIL, 9.0) + 0.04;        // shell.js puts a 9' lid over the non-FOH rooms; risers stop just inside it
-    {
-      const k = KP('waterHeater', 'fixture', 'rise', wx, wy);
-      k.lathe(ST, [[0, 0], [w.r, 0], [w.r, 0.16], [w.r - 0.03, 0.16], [w.r - 0.03, 0.03], [0, 0.03]], [wx, wy, 0], 24);          // drain pan
-      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; k.vt(DARK, [wx + Math.cos(a) * 0.6, wy + Math.sin(a) * 0.6, 0.03], 0.2, 0.07, 8); }
-      k.lathe(0xdcd9d0, [[0, 0.22], [tr - 0.02, 0.22], [tr, 0.26], [tr, hh - 0.2], [tr - 0.05, hh - 0.08], [0.3, hh - 0.02], [0, hh - 0.02]], [wx, wy, 0], 24);
-      k.band(0x4c4f52, [wx, wy, 0.26], tr + 0.006, 0.5, 0, PI * 2, 24); k.band(0x4c4f52, [wx, wy, hh - 0.34], tr + 0.006, 0.1, 0, PI * 2, 24);
-      k.band(0xe2c21a, [wx, wy, 2.85], tr + 0.008, 0.8, W - 0.3, 0.6, 6); k.band(DARK, [wx, wy, 3.3], tr + 0.011, 0.2, W - 0.22, 0.44, 5);
-      k.band(WHITE, [wx, wy, 1.75], tr + 0.008, 0.6, W - 0.35, 0.7, 6); k.band(BLUE, [wx, wy, 4.05], tr + 0.008, 0.25, W - 0.4, 0.8, 6);
-      k.bx(0x3a3d40, wx - tr - 0.16, wy - 0.2, 0.85, wx - tr + 0.05, wy + 0.2, 1.3, 0.02);                                         // gas control valve
-      k.tube(RED, [wx - tr - 0.16, wy + 0.05, 1.12], [wx - tr - 0.2, wy + 0.05, 1.12], 0.09, 12);
-      k.bx(0x2a2a2a, wx - tr - 0.012, wy - 0.3, 0.32, wx - tr + 0.05, wy + 0.3, 0.7);                                             // burner access door
+    const ut = room('utility'), yw = ut[1] + SK.boh;
+    {                                                   // empty hand truck parked against the east wall, by the south-east corner
+      const F0 = 0.1, lean = z => F0 + 0.22 * (1 - z / 4.25), k = K('handTruck', 'furniture', 'rise', ut[2], ut[1] + 1.2, 'W', 0, SK.boh);
+      for (const s of [-1, 1]) k.tube(RED, [s * 0.5, 0.05, lean(0.05)], [s * 0.5, 4.25, F0], 0.035, 8);
+      for (const z of [0.9, 2.2, 3.5, 4.25]) k.tube(RED, [-0.5, z, lean(z)], [0.5, z, lean(z)], z > 4 ? 0.035 : 0.028, 8);
+      k.tube(DARK, [-0.28, 4.25, F0], [0.28, 4.25, F0], 0.045, 8);
+      k.bx(GREY, -0.6, 0, F0 + 0.22, 0.6, 0.035, F0 + 0.85); k.bx(GREY, -0.6, 0, F0 + 0.2, 0.6, 0.45, F0 + 0.235);                 // toe plate
+      k.tube(0x2a2a2a, [-0.7, 0.25, F0 + 0.16], [0.7, 0.25, F0 + 0.16], 0.03, 6);
+      for (const s of [-1, 1]) { k.tube(DARK, [s * 0.62, 0.25, F0 + 0.16], [s * 0.72, 0.25, F0 + 0.16], 0.25, 16); k.tube(GREY, [s * 0.72, 0.25, F0 + 0.16], [s * 0.73, 0.25, F0 + 0.16], 0.1, 10); }
       k.done();
     }
-    {
-      const k = KP('whFlue', 'fixture', 'rise', wx, wy);
-      k.vt(ST, [wx, wy, hh - 0.02], 0.1, 0.12, 12); k.tube(ST, [wx, wy, hh + 0.08], [wx, wy, hh + 0.4], 0.32, 14, 0.17);           // draft hood
-      k.vt(ST, [wx, wy, hh + 0.4], TOP - hh - 0.4, 0.17, 14); k.vt(ST, [wx, wy, 7.4], 0.08, 0.185, 14); k.vt(ST, [wx, wy, TOP - 0.1], 0.06, 0.27, 14);   // flue, joint, ceiling collar
+    {                                                   // folding wet-floor sign
+      const sx = ut[0] + 0.75, sy = yw + 0.78, k = KP('wetFloorSign', 'decor', 'rise', sx, sy);
+      for (const s of [-1, 1]) {
+        const q = f => [sx + s * (0.42 - 0.39 * f), sy, 0.02 + 2.08 * f];
+        k.slab(YEL, q(0), q(1), 0.95, 0.04, 0.012);
+        k.slab(DARK, q(0.34), q(0.43), 0.68, 0.05); k.slab(RED, q(0.56), q(0.8), 0.4, 0.05); k.slab(DARK, q(0.18), q(0.22), 0.5, 0.05);
+      }
+      k.tube(DARK, [sx, sy - 0.42, 2.1], [sx, sy + 0.42, 2.1], 0.04, 6);
       k.done();
     }
-    {
-      const k = KP('whPipes', 'fixture', 'rise', wx, wy), cx = wx - 0.42, hx = wx + 0.42;
-      for (const x of [cx, hx]) { k.vt(COPPER, [x, wy, hh - 0.04], TOP - hh + 0.04, 0.035, 8); k.vt(BRASSY, [x, wy, hh - 0.04], 0.18, 0.055, 8); }
-      k.band(BLUE, [cx, wy, 5.5], 0.04, 0.1, 0, PI * 2, 8); k.band(RED, [hx, wy, 5.5], 0.04, 0.1, 0, PI * 2, 8);
-      k.ball(BRASSY, [cx, wy, 6.1], 0.08, 8); k.slab(BLUE, [cx - 0.02, wy + 0.09, 6.12], [cx - 0.34, wy + 0.09, 6.18], 0.06, 0.02);   // cold shut-off
-      k.pipe(COPPER, [[cx, wy, 7.1], [cx, wy + 0.55, 7.1], [cx, wy + 0.55, 7.32]], 0.03, 8);                                        // expansion tank
-      k.lathe(0x5f7f96, [[0, 0], [0.22, 0.02], [0.3, 0.12], [0.3, 0.9], [0.22, 1.0], [0, 1.02]], [cx, wy + 0.55, 7.3], 14);
-      k.tube(BRASSY, [wx, wy + tr - 0.02, 4.4], [wx, wy + tr + 0.12, 4.4], 0.06, 8);                                                 // T&P relief valve
-      k.slab(GREY, [wx, wy + tr + 0.07, 4.45], [wx, wy + tr + 0.07, 4.64], 0.03, 0.02);
-      k.pipe(COPPER, [[wx, wy + tr + 0.1, 4.4], [wx, wy + tr + 0.1, 0.45]], 0.03, 8);
-      k.done(false);
-    }
-    {
-      const gx = wx - tr - 0.08, gy = yS + 0.09, k = KP('whGas', 'fixture', 'rise', gx, gy);
-      k.pipe(IRON, [[gx, wy - 0.2, 1.05], [gx, gy, 1.05], [gx, gy, TOP]], 0.045, 8);
-      k.vt(IRON, [gx, gy, 0.55], 0.5, 0.045, 8); k.vt(IRON, [gx, gy, 0.5], 0.08, 0.06, 8);                                         // drip leg
-      k.ball(BRASSY, [gx, gy, 3.2], 0.08, 8); k.slab(YEL, [gx, gy + 0.08, 3.22], [gx + 0.3, gy + 0.08, 3.3], 0.06, 0.02);          // gas cock
-      for (const z of [5.4, 8.0]) k.bx(GREY, gx - 0.08, yS, z, gx + 0.08, gy + 0.05, z + 0.08);
-      k.done(false);
+    {                                                   // refuse can + recycling bin with empties, under the rear window
+      const yN = ut[3] - SK.boh, cx = ut[2] - 1.15, cy = yN - 1.0, rx = cx - 1.9, ry = yN - 0.62, k = KP('trashBins', 'decor', 'rise', cx - 0.9, cy);
+      k.lathe(0x62676a, [[0, 0], [0.72, 0], [0.75, 0.04], [0.9, 2.25], [0.93, 2.25], [0.93, 2.32], [0.86, 2.32], [0.72, 0.1], [0, 0.1]], [cx, cy, 0], 18);
+      k.lathe(0x151617, [[0.936, 2.0], [0.94, 2.34], [0.86, 2.34], [0.8, 1.7], [0, 1.6]], [cx, cy, 0], 18);
+      for (const s of [-1, 1]) k.bx(0x62676a, cx - 0.2, cy + s * 0.9 - 0.06, 1.9, cx + 0.2, cy + s * 0.9 + 0.06, 2.05, 0.02);          // handles
+      const RB = 0x2f5f8f, bw = 0.75, bd = 0.42, tw = 0.85, td = 0.5, wt = 0.05, zr = 2.4;    // open-topped bin: four splayed walls
+      for (const q of [-1, 1]) {
+        k.loft(RB, rect4(rx + q * bw, ry - bd, rx + q * (bw - wt), ry + bd, 0.02), rect4(rx + q * tw, ry - td, rx + q * (tw - wt), ry + td, zr));
+        k.loft(RB, rect4(rx - bw, ry + q * bd, rx + bw, ry + q * (bd - wt), 0.02), rect4(rx - tw, ry + q * td, rx + tw, ry + q * (td - wt), zr));
+      }
+      k.bx(RB, rx - bw, ry - bd, 0.02, rx + bw, ry + bd, 0.08);
+      k.bx(0x16191c, rx - bw - 0.02, ry - bd - 0.02, 1.5, rx + bw + 0.02, ry + bd + 0.02, 1.56);                                       // liner full of empties
+      k.bx(WHITE, rx - 0.3, ry - td + 0.025, 1.2, rx + 0.3, ry - td + 0.05, 1.7);
+      [[-0.5, 0.1, 0.12, -0.05], [-0.1, -0.12, -0.1, 0.06], [0.3, 0.15, 0.06, 0.1], [0.55, -0.1, -0.12, -0.04]].forEach(([dx, dy, lx, ly], i) => {
+        const z = 1.5 + (i % 2) * 0.12, A = [rx + dx, ry + dy, z], Bq = [rx + dx + lx, ry + dy + ly, z + 0.6], C2 = [rx + dx + lx * 1.15, ry + dy + ly * 1.15, z + 0.69], D = [rx + dx + lx * 1.45, ry + dy + ly * 1.45, z + 0.95];
+        k.tube(M.bottleGreen, A, Bq, 0.125, 8); k.tube(M.bottleGreen, Bq, C2, 0.125, 8, 0.045); k.tube(M.bottleGreen, C2, D, 0.045, 8);
+      });
+      k.done();
     }
   }
 
@@ -808,15 +894,18 @@ export function build(ctx) {
   // 6. CODE / SAFETY
   // =====================================================================================================
   {                                                     // electrical panel, surface mounted, conduits up
-    const e = B.elecPanel, hw = e.w / 2, hh = 1.25, cz = 4.5, k = K('elecPanel', 'fixture', 'pop', e.x, e.y, e.facing, cz, SK.foh);
+    // kept clear of the restroom door casing (3") to its south and of the rear wall to its north
+    const wcOp = L.WALLS.find(w => w.id === 'wcDoor').openings.find(o => o.id === 'wc');
+    const e = B.elecPanel, hw = Math.min(e.w / 2, e.y - wcOp.to - 0.31, L.ROOM.d - 0.1 - e.y), hh = 1.25, cz = e.z;
+    const k = K('elecPanel', 'fixture', 'pop', e.x, e.y, e.facing, cz, SK.foh);
     k.bx(GREY, -hw, -hh, 0, hw, hh, 0.3);
     k.bx(0x9a9ea1, -hw + 0.06, -hh + 0.07, 0.3, hw - 0.06, hh - 0.07, 0.33, 0.01);
     k.bx(0x34383c, hw - 0.2, -0.12, 0.33, hw - 0.12, 0.12, 0.345);                               // latch
     for (const u of [-0.8, 0.8]) k.vt(0x7a7e81, [-hw + 0.05, u - 0.1, 0.32], 0.2, 0.025, 6);     // hinges
     k.bx(WHITE, -0.3, 0.62, 0.33, 0.3, 0.9, 0.335); k.bx(DARK, -0.25, 0.78, 0.335, 0.25, 0.84, 0.337);
     k.bx(0xd9a514, -0.3, 0.3, 0.33, 0.0, 0.54, 0.335); k.bx(RED, 0.06, 0.3, 0.33, 0.3, 0.54, 0.335);
-    for (const r of [-0.4, -0.1, 0.35]) { k.vt(ST, [r, hh, 0.15], CEIL - cz - hh, 0.05, 8); k.vt(ST, [r, hh, 0.15], 0.1, 0.07, 8); }
-    for (const u of [3.2, 5.2]) k.bx(ST, -0.5, u, 0, 0.45, u + 0.1, 0.1);                        // strut straps
+    for (const r of [-0.36, -0.08, 0.33]) { k.vt(ST, [r, hh, 0.15], CEIL - cz - hh, 0.05, 8); k.vt(ST, [r, hh, 0.15], 0.1, 0.07, 8); }
+    for (const u of [2.6, 4.9]) k.bx(ST, -0.47, u, 0, 0.44, u + 0.1, 0.1);                       // strut straps
     k.done(false);
   }
   function extinguisher(k, u0, f, r = 0.165) {           // local: stands at height u0, axis f off the wall
@@ -836,7 +925,7 @@ export function build(ctx) {
       extinguisher(k, -0.7, 0.2);
       k.bx(R, -0.27, 0.95, 0, 0.27, 1.6, 0.02); k.bx(WHITE, -0.06, 1.08, 0.02, 0.06, 1.38, 0.026); k.bx(WHITE, -0.1, 1.38, 0.02, 0.1, 1.44, 0.026);
       k.bx(WHITE, -0.2, 1.0, 0.02, 0.2, 1.04, 0.026);
-    } else {                                            // corridor: red cabinet, glass front (back is thick enough to swallow the wainscot cap)
+    } else {                                            // corridor (east face of the restroom wall): red cabinet, glass front
       const D = 0.5;
       k.bx(R, -0.45, -1.0, 0, 0.45, 1.0, 0.08);
       k.bx(R, -0.45, -1.0, 0, -0.41, 1.0, D - 0.02); k.bx(R, 0.41, -1.0, 0, 0.45, 1.0, D - 0.02);
@@ -877,7 +966,7 @@ export function build(ctx) {
       else { c.fillRect(x - 15, y + 15, 30, 46); c.fillRect(x - 13, y + 61, 11, 38); c.fillRect(x + 2, y + 61, 11, 38); }
     };
     const plaque = ada => canvasTex(256, 352, (c, W, H) => {
-      c.fillStyle = '#16212b'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c9a25a'; c.lineWidth = 5; c.strokeRect(11, 11, W - 22, H - 22);
+      c.fillStyle = '#19191a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#b8914a'; c.lineWidth = 4; c.strokeRect(11, 11, W - 22, H - 22);
       c.fillStyle = '#f2efe6'; c.strokeStyle = '#f2efe6';
       if (ada) {
         person(c, 50, 62, false); person(c, 116, 62, true);
@@ -892,11 +981,13 @@ export function build(ctx) {
       const r3 = C.rng(ada ? 5 : 6);
       for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) if (r3() < 0.6) { c.beginPath(); c.arc(46 + i * 19 + (j % 2) * 6, 296 + ((j / 2) | 0) * 7, 2.2, 0, 7); c.fill(); }
     });
-    const cw = wallRect('corridorW'), xE = cw[2];
+    // ADA: latch side of its door on the corridor wall.  Existing unisex: its latch side is taken by the electrical panel,
+    // so the plaque hangs on the corridor face of the restroom wall, just before the door lobby.
+    const cw = wallRect('corridorW'), we = wallRect('wcE');
     const adaDoor = L.WALLS.find(w => w.id === 'corridorW').openings.find(o => o.id === 'ada');
-    [['signADA', adaDoor.to + 0.6, true], ['signWC', cw[3] - 0.37, false]].forEach(([name, y, ada]) => {
+    [['signADA', cw[2], adaDoor.from - 0.62, true], ['signWC', we[2], we[3] - 0.55, false]].forEach(([name, xE, y, ada]) => {
       const k = K(name, 'decor', 'pop', xE, y, 'E', 5.0, SK.foh);
-      k.bx(BR, -0.27, -0.36, 0, 0.27, 0.36, 0.03);
+      k.bx(BM, -0.27, -0.36, 0, 0.27, 0.36, 0.03, 0.008);
       k.flat(new THREE.MeshStandardMaterial({ map: plaque(ada), roughness: 0.55 }), new THREE.PlaneGeometry(0.5 * FT, 0.6875 * FT), [0, 0, 0.032]);
       k.done(false);
     });

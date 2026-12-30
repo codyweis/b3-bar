@@ -69,7 +69,7 @@ ctx.setClay = on => {
 };
 
 // ---------------------------------------------------------------- build
-const WORLD = ['shell', 'bar', 'seating', 'boh', 'lighting'];
+const WORLD = ['shell', 'bar', 'seating', 'boh', 'lighting', 'decor'];
 const only = q.get('only') ? q.get('only').split(',') : null;
 async function load(name) {
   try { return await import(`./${name}.js`); }

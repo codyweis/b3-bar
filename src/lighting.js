@@ -32,7 +32,7 @@ const SPEC = {
     hemi: [0xa89c94, 0x241e1a, 0.45],
     street: [0xa9c4ff, 150], wash: [0xffbd80, 1.0], bottle: [0xffa04a, 14], under: [0xff9a40, 25],
     sconce: [0xffa55c, 1.1], neon: [0xff3d7f, 3], lamp: [0xffb673, 2.2],
-    office: [0xfff0dc, 6], wc: [0xfff0dc, 6], core: [0xffc890, 10], spot: [0xffb878, 19],
+    office: [0xfff0dc, 6], wc: [0xfff0dc, 6], core: [0xffc890, 6], spot: [0xffb878, 19],
     glow: [1, 1, 1, 1],
   },
   lastcall: {
@@ -40,7 +40,7 @@ const SPEC = {
     hemi: [0x5a6282, 0x16131a, 0.38],
     street: [0x9db8ff, 260], wash: [0xff9a55, 0.3], bottle: [0xff9838, 16], under: [0xff8a30, 34],
     sconce: [0xff9a50, 0.45], neon: [0xff3d7f, 9], lamp: [0xffa860, 1.0],
-    office: [0xfff0dc, 4.5], wc: [0xfff0dc, 4.5], core: [0xffc890, 4], spot: [0xffb070, 7],
+    office: [0xfff0dc, 4.5], wc: [0xfff0dc, 4.5], core: [0xffc890, 2.6], spot: [0xffb070, 7],
     glow: [0.6, 0.6, 0.5, 0.8],
   },
   house: {
@@ -48,7 +48,7 @@ const SPEC = {
     hemi: [0xfff4e6, 0x8a8078, 2.2],
     street: [0xb9ceff, 80], wash: [0xffe2c4, 1.6], bottle: [0xffd9b0, 10], under: [0xffc890, 20],
     sconce: [0xffd2a6, 1.5], neon: [0xff3d7f, 3], lamp: [0xffd2a6, 2],
-    office: [0xfff4e8, 1.2], wc: [0xfff4e8, 1.2], core: [0xfff0e0, 7], spot: [0xffe0c0, 22],
+    office: [0xfff4e8, 1.2], wc: [0xfff4e8, 1.2], core: [0xfff0e0, 5], spot: [0xffe0c0, 22],
     glow: [1, 1.2, 1, 1],
   },
 };
@@ -212,37 +212,18 @@ export function build(ctx) {
     parts.push(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(24, pts.length * 3), r * FT, 7, false), mat));
     for (const p of [pts[0], pts[pts.length - 1]]) { const e = sphM(r * 1.25, M.plastic, 8, 6); e.position.copy(p); parts.push(e); }
   }
-  // --- "B3" on the brick above the middle banquette table
-  {
-    const H = 2.8, zc = 8.35, yc = scY[Math.floor(scY.length / 2)];          // letter height, centre height, plan y
-    const u = C.unit('neonB3', 'light', 'pop'); C.place(u, W - WI, yc, 'W', zc);
-    const parts = [], ox = -0.6675 * H, oy = -H / 2, tz = 0.3, tr = 0.047;
-    tube(parts, [[0, 0], [0, 1], [0.3, 1], ...arc(0.3, 0.765, 0.235, 90, -90, 10).slice(1), [0.05, 0.53]], H, ox, oy, tz, tr, M.neonPink);       // B: spine + top bowl
-    tube(parts, [[0.32, 0.53], ...arc(0.32, 0.265, 0.265, 90, -90, 10).slice(1), [0.05, 0]], H, ox, oy, tz, tr, M.neonPink);                    // B: bottom bowl
-    const x3 = 0.785;
-    tube(parts, [...arc(x3 + 0.27, 0.76, 0.24, 155, -90, 12), [x3 + 0.13, 0.52]], H, ox, oy, tz, tr, M.neonPink);                              // 3: top
-    tube(parts, [[x3 + 0.13, 0.52], [x3 + 0.29, 0.52], ...arc(x3 + 0.29, 0.26, 0.26, 90, -155, 12).slice(1)], H, ox, oy, tz, tr, M.neonPink);   // 3: bottom
-    const hw = 0.7 * H;                                                       // slim black mounting frame on standoffs
-    for (const y of [0.3 * H, -0.3 * H]) {
-      parts.push(at(boxM(2 * hw, 0.05, 0.05, black), 0, y, 0.16));
-      for (const x of [-hw + 0.15, 0, hw - 0.15]) parts.push(rod(black, [x, y, 0], [x, y, 0.16], 0.02, 6));
-    }
-    for (const x of [-hw, hw]) parts.push(at(boxM(0.05, 0.6 * H + 0.05, 0.05, black), x, 0, 0.16));
-    for (const [x, y] of [[ox, oy + 0.3 * H], [ox, oy + 0.7 * H], [ox + 0.58 * H, oy + 0.26 * H], [ox + 0.535 * H, oy + 0.76 * H], [ox + 1.33 * H, oy + 0.76 * H], [ox + 1.34 * H, oy + 0.26 * H]])
-      parts.push(rod(M.plastic, [x, y, 0.16], [x, y, tz - tr * 0.6], 0.014, 5));        // tube supports
-    parts.push(at(boxM(0.6, 0.2, 0.16, black), hw + 0.42, -0.3 * H + 0.1, 0.08), rod(M.rubber, [hw + 0.12, -0.3 * H + 0.1, 0.1], [hw, -0.3 * H, 0.16], 0.012, 5));   // transformer + lead
-    fuse(u, parts); g.add(u);
-  }
-  // --- martini-glass neon hanging inside the east storefront window, readable from the street
+  // (owner: no "B3" neon on the brick any more; paintings hang there instead, see decor.js)
+  // --- coupe-glass neon hanging inside the east storefront window, readable from the street
   {
     const wins = L.WALLS.find(w => w.id === 'south').openings.filter(o => o.kind === 'window' && o.sill < 5);
     const win = wins[wins.length - 1], xc = (win.from + win.to) / 2, Hm = 2.3, top = win.head;
     const u = C.unit('neonWindow', 'light', 'drop'); C.place(u, xc, 0.4, 'S', top);
     const cy = -(top - 6.3), parts = [], oy = cy - Hm / 2;                     // sign centre 6.3' above the floor
-    tube(parts, [[0, 0.42], [-0.4, 0.95], [0.4, 0.95], [0, 0.42], [0, 0.05]], Hm, 0, oy, 0, 0.04, M.neonWarm, 0.045);   // bowl + stem
+    // a coupe glass (it is a wine bar): shallow bowl, stem, foot, and a rim line
+    tube(parts, [[-0.42, 0.95], [-0.38, 0.76], [-0.24, 0.62], [0, 0.56], [0.24, 0.62], [0.38, 0.76], [0.42, 0.95]], Hm, 0, oy, 0, 0.04, M.neonWarm, 0.1);
+    tube(parts, [[0, 0.56], [0, 0.05]], Hm, 0, oy, 0, 0.04, M.neonWarm);                                              // stem
     tube(parts, [[-0.24, 0.03], [0.24, 0.03]], Hm, 0, oy, 0, 0.04, M.neonWarm);                                       // foot
-    tube(parts, [[-0.02, 0.6], [0.3, 1.1]], Hm, 0, oy, 0.07, 0.028, M.neonWarm);                                      // cocktail pick
-    tube(parts, arc(0.1, 0.79, 0.062, 0, 340, 12), Hm, 0, oy, 0.07, 0.035, M.neonPink, 0);                             // olive
+    tube(parts, [[-0.34, 0.86], [0.34, 0.86]], Hm, 0, oy, 0.07, 0.026, M.neonWarm);                                   // wine line
     const pw = 0.55 * Hm, ph = 0.64 * Hm;
     for (const x of [-pw + 0.1, pw - 0.1]) parts.push(rod(M.rubber, [x, cy + ph, -0.07], [x, 0, -0.07], 0.008, 5));   // hanging wires
     parts.push(at(boxM(2 * pw, 0.04, 0.04, black), 0, cy + ph, -0.07), at(boxM(2 * pw, 0.04, 0.04, black), 0, cy - ph, -0.07));
@@ -426,7 +407,6 @@ export function build(ctx) {
   // --- banquette sconces, neon, lounge lamps (lights sit a little off the wall / above the shade so they glow
   //     softly instead of burning a hot spot into the nearest surface)
   const sconce = scY.map(y => PL(W - 1.4, y, sconceZ + 0.2, 3.6));
-  const neon = PL(W - 2.0, scY[Math.floor(scY.length / 2)], 8.3, 9);
   const lamp = LG.sideTables.map(t => PL(...mid(t.rect), t.h + 2.6, 6));
 
   // --- back of house
@@ -443,7 +423,7 @@ export function build(ctx) {
   }
   const spotEntry = trackSpot('entry', [ht.x, ht.y, ht.h], 0.42), spotNook = trackSpot('nook', ttm, 0.56);
 
-  S.rig = { hemi, street: [street], wash: [wash], bottle: [bottle], under: [under], sconce, neon: [neon], lamp, office: [office], wc: [wc], core: [core], spot: [spotEntry, spotNook] };
+  S.rig = { hemi, street: [street], wash: [wash], bottle: [bottle], under: [under], sconce, neon: [], lamp, office: [office], wc: [wc], core: [core], spot: [spotEntry, spotNook] };
   ctx.scene.add(rig);
 
   // Glass must not block the street light: transparent panes stop casting shadows (materials stay untouched).
