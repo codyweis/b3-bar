@@ -111,7 +111,7 @@ export function startApp(ctx) {
 
   // ------------------------------------------------------------ HUD
   ui.innerHTML = `
-    <header class="title"><div class="mark">B3</div><div class="sub"><b>Built from the floor plan</b><span>17'-8" × 58'-7" · ${Math.round(L.BAR.y1 - L.BAR.y0)}' bar · ${L.allSeats().length} seats</span></div></header>
+    <header class="title"><div class="mark" role="img" aria-label="Coupe and Stem"></div><div class="sub"><b>Built from the floor plan</b><span>17'-8" × 58'-7" · ${Math.round(L.BAR.y1 - L.BAR.y0)}' bar · ${L.allSeats().length} seats</span></div></header>
     <section class="start" id="start">
       <div class="row"><button id="go" class="primary">Build Coupe and Stem</button><button id="skip">Skip to the front door</button></div>
       <p class="fine">Best on a desktop with a mouse and keyboard.</p>
