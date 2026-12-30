@@ -574,9 +574,9 @@ export function buildAudit(ctx) {
     }
   }
 
-  // ---- existing unisex restroom (L-shaped; lavatory on its east wall, water heater E11 standing in its south-west corner)
+  // ---- existing unisex restroom (L-shaped; lavatory on its east wall)
   {
-    const Wc = L.BOH.wc, lav = byId.wcSink.rect, wt = byId.wcToilet.rect, wh = Wc.waterHeater;
+    const Wc = L.BOH.wc, lav = byId.wcSink.rect, wt = byId.wcToilet.rect, wh = Wc.waterHeater;   // (no heater in this room any more)
     const rooms = L.ROOMS.filter(r => r.id === 'wc' || r.id === 'wcAlcove').map(r => r.rect);
     const yLo = Math.min(...rooms.map(r => r[1])), yHi = Math.max(...rooms.map(r => r[3])), xLo = Math.min(...rooms.map(r => r[0]));
     const inRoom = p => rooms.some(r => p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3]);
@@ -587,7 +587,7 @@ export function buildAudit(ctx) {
       pass: lf.v >= 21 / 12 - 0.005, status: stL, at: [(lf.a[0] + lf.b[0]) / 2, (lf.a[1] + lf.b[1]) / 2],
       note: `Front edge of the lavatory to the ${nice(lf.hit)}.` + (byHeater && wh ? ` The ${inch(2 * wh.r)} water heater E11 stands directly opposite, so this gap is both where a person stands to wash and the only floor beside the heater on that side. It clears the usual 21" plumbing-code minimum` + (lf.v < 2.5 - 0.005 ? ` but not the 30" you would want.` : '.') : '') +
         ` This is not the accessible restroom (the new ADA one is), so the 30" x 48" clear floor is not applied here. Fixture footprints are the layout's collision boxes.` });
-    dims.push({ a: lf.a, b: lf.b, text: `${inch(lf.v)} lav to ${byHeater ? 'heater' : 'obstruction'}`, status: stL, off: [-1.8, 1.2] });
+    dims.push({ a: lf.a, b: lf.b, text: `${inch(lf.v)} ${byHeater ? 'lav to heater' : 'in front of lav'}`, status: stL, off: [-1.8, 1.2] });
     // toilet
     const tf = frontClear(wt, Wc.toilet.facing || 'E', 'wcToilet'), ty = Wc.toilet.y, sideN = yHi - ty < ty - yLo, sideW = Math.min(ty - yLo, yHi - ty);
     const os = frontClear(wt, sideN ? 'S' : 'N', 'wcToilet'), other = os.v + (sideN ? ty - wt[1] : wt[3] - ty);
@@ -596,7 +596,12 @@ export function buildAudit(ctx) {
       pass: okWt, status: okWt ? 'pass' : 'fail', at: [(tf.a[0] + tf.b[0]) / 2, ty],
       note: `Front of the bowl to the ${nice(tf.hit)}: ${inch(tf.v)}. Centreline to the ${sideN ? 'north' : 'south'} wall: ${inch(sideW)}; on the other side it is ${fi(other)} from the centreline to the ${nice(os.hit)}. These are the usual plumbing-code minimums for a toilet that is not the accessible one.` +
         (swingsOut ? ` The door swings out into the ${roomAt(diW.probe)}, so the leaf takes no floor in the room.` : '') });
-    // water heater: a level 30" x 30" working space on at least one side
+  }
+
+  // ---- water heater E11: owner has it back in the rear alcove (first drawing); the permit sheet draws it in the existing restroom
+  {
+    const wh = (L.BOH.utility && L.BOH.utility.waterHeater) || L.BOH.wc.waterHeater, ut = L.ROOMS.find(r => r.id === 'utility');
+    const inAlcove = !!(L.BOH.utility && L.BOH.utility.waterHeater);
     if (wh) {
       const fits = [];
       for (const [name, fx, fy] of [['north', 0, 1], ['east', 1, 0], ['south', 0, -1], ['west', -1, 0]]) {
@@ -605,13 +610,14 @@ export function buildAudit(ctx) {
           const cx = wh.x + fx * (wh.r + 1.25) + (fx ? 0 : q), cy = wh.y + fy * (wh.r + 1.25) + (fy ? 0 : q);
           ok = blockers([cx - 1.25, cy - 1.25, cx + 1.25, cy + 1.25], o => o.id === 'waterHeater').length === 0; }
         if (ok) fits.push(name); }
-      const okS = fits.length > 0;
-      add({ id: 'wc_heater', group: 'restroom', label: 'Water heater E11 in the existing restroom, service space', value: fits.length, valueText: okS ? `clear on ${fits.join(' + ')}` : 'none clear', required: 1, requiredText: '30" x 30" on the service side',
+      const okS = fits.length > 0, rl = DOOR_BY.rearL, rearEdge = rl ? Math.max(rl.hinge[0], DOOR_BY.rearR ? DOOR_BY.rearR.hinge[0] : rl.hinge[0]) : null;
+      add({ id: 'wc_heater', group: 'operations', label: `Water heater E11 in the ${inAlcove ? 'rear alcove' : 'existing restroom'}, service space`, value: fits.length, valueText: okS ? `clear on ${fits.join(' + ')}` : 'none clear', required: 1, requiredText: '30" x 30" on the service side',
         pass: okS, status: okS ? 'pass' : 'fail', at: [wh.x, wh.y + wh.r + 0.7],
-        note: `The ${inch(2 * wh.r)} diameter, ${fi(wh.h)} tall heater stands in the south-west corner of the room, ${inch(wh.x - wh.r - xLo)} off the west wall and ${inch(wh.y - wh.r - yLo)} off the south partition. A level 30" x 30" working space is the usual service requirement` +
-          (okS ? `; it is available on the ${fits.join(' and ')} side${fits.length > 1 ? 's' : ''} only, so the controls and drain valve should face that way.` : ` and no side has it.`) +
-          (diW ? ` The tank passes the ${fi(diW.leafClear)} restroom door.` : '') +
-          ` Not checked here: a fuel-fired heater generally may not draw its combustion air from a toilet room unless it is direct-vent or in its own enclosure; an electric unit has no such limit. The equipment schedule will say which E11 is.` });
+        note: `The ${inch(2 * wh.r)} diameter, ${fi(wh.h)} tall heater stands ` + (inAlcove && ut ? `in the rear alcove, ${inch(wh.y - wh.r - ut.rect[1])} off its south wall and ${fi(wh.x - wh.r - ut.rect[0])} in from the corridor side` : `in the restroom`) +
+          `. A level 30" x 30" working space is the usual service requirement` +
+          (okS ? `; it is available on the ${fits.join(' and ')} side${fits.length > 1 ? 's' : ''}.` : ` and no side has it.`) +
+          (inAlcove && rearEdge !== null ? ` Its west edge is ${fi(wh.x - wh.r - rearEdge)} east of the rear exit opening, so it stays out of the way out.` : '') +
+          (inAlcove ? ` The owner has put it back where the first drawing showed it; the permit sheet draws E11 in the existing restroom and marks it "VERIFY", so its final position is a question for the architect.` : '') });
     }
   }
 
@@ -973,7 +979,7 @@ export function buildAudit(ctx) {
     route36: report_route36,
     assumed: ['door head heights', 'window sill and head heights', 'office desk and chair', 'where the ice machine and mop sink stand in the office (the plan draws them in the storage room and the rear alcove)',
       'positions of the entry high-top and the monstera planter (owner items, not on the plan)', 'depth of the bar return', 'planter and foliage sizes', 'painting positions', 'finishes', 'fixture footprints (the layout\'s collision boxes)'],
-    ownerSpecified: ['ceiling height 10\'-0" (closed suspended ceiling)', 'almost 4 ft of wall west of the front door (the plan draws 2\'-11")', 'glass rear exit doors',
+    ownerSpecified: ['ceiling height 10\'-0" (closed suspended ceiling)', 'water heater E11 back in the rear alcove, as on the first drawing (the permit sheet draws it in the existing restroom, marked VERIFY)', 'almost 4 ft of wall west of the front door (the plan draws 2\'-11")', 'glass rear exit doors',
       'bar closed at its south (entrance) end by a cement return, so the only way behind it is round the north end', 'ice machine E8 and mop sink E10 in the office', 'smaller 30" round high-top by the entry',
       'clay plaster on all front-of-house walls', 'large plants in cement planters, about three quarters of the way to the ceiling'],
     plan: PLAN,

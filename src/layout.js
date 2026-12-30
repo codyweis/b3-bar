@@ -72,7 +72,7 @@ export const ROOMS = [
   { id: 'wc',       label: 'Existing unisex',  rect: [0, 50.28, 4.49, 58.55],      finish: 'wc' },
   { id: 'wcAlcove', label: 'Existing unisex',  rect: [4.49, 50.28, 5.66, 53.17],   finish: 'wc' },
   { id: 'storage',  label: 'Storage',          rect: [13.16, 41.88, 17.667, 53.13], finish: 'boh' },
-  { id: 'utility',  label: 'Rear alcove',       rect: [12.74, 53.55, 17.667, 58.55], finish: 'boh' },
+  { id: 'utility',  label: 'Water heater',       rect: [12.74, 53.55, 17.667, 58.55], finish: 'boh' },
 ];
 
 // ---------------------------------------------------------------- the bar (west side)
@@ -149,7 +149,6 @@ export const BOH = {
   wc: {                                             // existing unisex
     toilet: { x: 0, y: 57.11, facing: 'E' },
     sink:   { x: 5.66, y: 51.75, facing: 'W' },     // lavatory on the east wall of the wide part
-    waterHeater: { tag: 'E11', x: 1.13, y: 51.7, r: 1.0, h: 5.0 },   // drawn in the restroom's south-west corner
   },
   office: {
     desk:     { rect: [0, 34.6, 2.0, 38.1], h: 2.5, facing: 'E' },         // est
@@ -162,7 +161,11 @@ export const BOH = {
     shelves: [{ tag: 'E9', rect: [15.78, 42.0, 17.53, 48.0], h: 7.0, facing: 'W' },   // stainless storage shelving
               { tag: 'E9', rect: [15.78, 48.0, 17.53, 53.0], h: 7.0, facing: 'W' }],
   },
-  utility: {},                                                              // rear alcove: nothing fixed (the mop sink moved to the office)
+  utility: {                                                                // rear alcove (the mop sink moved to the office)
+    // owner: the water heater goes back where the first drawing had it, in the rear alcove (the permit sheet draws
+    // it in the existing restroom and marks it VERIFY)
+    waterHeater: { tag: 'E11', x: 14.2, y: 54.8, r: 1.0, h: 5.0 },
+  },
   elecPanel: { x: 4.87, y: 57.7, w: 1.33, facing: 'E', z: 4.0 },
   fireExt: [{ x: 0.0, y: 28.0, facing: 'E', z: 4.5 }, { x: 6.03, y: 51.84, facing: 'E', z: 3.5 }],
   exitSigns: [{ x: 10.42, y: 58.55, facing: 'S', z: 7.6 }, { x: 5.33, y: 0, facing: 'N', z: 9.5 }],
@@ -222,7 +225,7 @@ export function allObstacles() {
   R('adaSink', 'fixture', [0, f.ada.sink.y - 0.85, 1.6, f.ada.sink.y + 0.85], 2.8);
   R('wcToilet', 'fixture', [0, f.wc.toilet.y - 0.75, 2.35, f.wc.toilet.y + 0.75], 2.5);
   R('wcSink', 'fixture', [f.wc.sink.x - 1.6, f.wc.sink.y - 0.85, f.wc.sink.x, f.wc.sink.y + 0.85], 2.8);
-  o.push({ id: 'waterHeater', kind: 'equipment', circle: [f.wc.waterHeater.x, f.wc.waterHeater.y, f.wc.waterHeater.r], h: 5 });
+  o.push({ id: 'waterHeater', kind: 'equipment', circle: [f.utility.waterHeater.x, f.utility.waterHeater.y, f.utility.waterHeater.r], h: 5 });
   R('desk', 'table', f.office.desk.rect, 2.5);
   R('officeChair', 'chair', [f.office.chair.x - 0.8, f.office.chair.y - 0.8, f.office.chair.x + 0.8, f.office.chair.y + 0.8], 2.8);
   f.storage.shelves.forEach((s, i) => R('shelf' + i, 'equipment', s.rect, s.h));

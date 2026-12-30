@@ -317,22 +317,25 @@ export function build(ctx) {
     hook('adaHook', x1, y0 + 0.65, 'W', 4.0);
   }
   // ---- 2. existing unisex restroom: L-shaped, lavatory on the east wall of the wide south end, toilet at the north end,
-  //         tank water heater E11 in the south-west corner
   {
-    const [x0, y0, , y1] = room('wc'), al = room('wcAlcove'), w = B.wc, s = w.sink, wh = w.waterHeater;
+    const [x0, y0, , y1] = room('wc'), al = room('wcAlcove'), w = B.wc, s = w.sink;
     toilet('wcToilet', w.toilet, false);
     sink('wcSink', s, 2.75);
     mirror('wcMirror', s.x, s.y, s.facing, 4.7, 1.5, 2.3);
     vanityLight('wcVanityLight', s.x, s.y, s.facing, 6.25);
     soap('wcSoap', s.x, s.y - 1.03, s.facing, 3.7);
     notice('wcNotice', (al[0] + al[2]) / 2, y0, 'N', 4.6);
-    const tx = (wh.x + wh.r + s.x - 1.5) / 2;                               // south wall, between the heater and the lavatory
+    const tx = (x0 + s.x - 1.5) / 2;                                        // middle of the south wall
     towelDisp('wcTowels', tx, y0, 'N', 4.3);
     bin('wcBin', tx, y0 + 0.57);
     tpHolder('wcTP', x0 + 2.9, y1, 'S', 2.0);
     hook('wcHook', x0, w.toilet.y - 2.6, 'E', 4.6);
 
-    // ---------------- E11: electric tank water heater (20" jacket in a 24" drain pan), strapped to the west wall
+  }
+
+  // ---------------- E11: electric tank water heater (20" jacket in a 24" drain pan). Owner: back in the rear alcove,
+  // where the first drawing had it. It stands against the alcove's south wall and is strapped to it.
+  function waterHeater(wh, y0) {
     const wx = wh.x, wy = wh.y, R = wh.r, hh = wh.h, tr = R - 0.14;
     const TOP = 9.0 + 0.04;                           // shell.js puts a 9' lid over the non-FOH rooms; risers stop just inside it
     const F = PI * 0.75;                              // the front (labels, element covers) faces north-east, into the room
@@ -356,9 +359,9 @@ export function build(ctx) {
       for (const z of [1.68, 3.9]) {                                                                                               // seismic straps to the west wall
         k.band(GALV, [wx, wy, z], tr + 0.012, 0.1, 0, PI * 2, 24);
         for (const q of [-1, 1]) {
-          const yy = wy + q * (tr + 0.014), xw = x0 + SK.tile;
-          k.slab(GALV, [wx, yy, z + 0.05], [xw, yy, z + 0.05], 0.012, 0.1);
-          k.bx(GALV, xw - 0.005, yy - 0.09, z - 0.03, xw + 0.02, yy + 0.09, z + 0.13); k.ball(CAP, [xw + 0.02, yy, z + 0.05], 0.028, 6);
+          const xx = wx + q * (tr + 0.014), yv = y0 + SK.boh;
+          k.slab(GALV, [xx, wy, z + 0.05], [xx, yv, z + 0.05], 0.012, 0.1);
+          k.bx(GALV, xx - 0.09, yv - 0.005, z - 0.03, xx + 0.09, yv + 0.02, z + 0.13); k.ball(CAP, [xx, yv + 0.02, z + 0.05], 0.028, 6);
         }
       }
       k.tube(BRASSY, at(F, tr - 0.02, 0.66), at(F, tr + 0.16, 0.66), 0.04, 8); k.tube(BRASSY, at(F, tr + 0.16, 0.66), at(F, tr + 0.2, 0.66), 0.055, 8);   // drain valve
@@ -845,10 +848,11 @@ export function build(ctx) {
   }
 
   // =====================================================================================================
-  // 5. REAR ALCOVE — nothing fixed lives here now (the mop sink moved to the office): refuse, recycling, hand truck
+  // 5. REAR ALCOVE — water heater E11 (owner: back where the first drawing had it), refuse, recycling, hand truck
   // =====================================================================================================
   {
     const ut = room('utility'), yw = ut[1] + SK.boh;
+    if (B.utility.waterHeater) waterHeater(B.utility.waterHeater, ut[1]);
     {                                                   // empty hand truck parked against the east wall, by the south-east corner
       const F0 = 0.1, lean = z => F0 + 0.22 * (1 - z / 4.25), k = K('handTruck', 'furniture', 'rise', ut[2], ut[1] + 1.2, 'W', 0, SK.boh);
       for (const s of [-1, 1]) k.tube(RED, [s * 0.5, 0.05, lean(0.05)], [s * 0.5, 4.25, F0], 0.035, 8);
@@ -860,7 +864,7 @@ export function build(ctx) {
       k.done();
     }
     {                                                   // folding wet-floor sign
-      const sx = ut[0] + 0.75, sy = yw + 0.78, k = KP('wetFloorSign', 'decor', 'rise', sx, sy);
+      const sx = ut[2] - 1.9, sy = yw + 0.78, k = KP('wetFloorSign', 'decor', 'rise', sx, sy);
       for (const s of [-1, 1]) {
         const q = f => [sx + s * (0.42 - 0.39 * f), sy, 0.02 + 2.08 * f];
         k.slab(YEL, q(0), q(1), 0.95, 0.04, 0.012);
